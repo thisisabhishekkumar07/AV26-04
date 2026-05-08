@@ -283,74 +283,77 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen>
   }
 
   Widget _buildAIInsightCard() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF1565C0), Color(0xFF0D47A1)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF1565C0).withOpacity(0.30),
-            blurRadius: 20, offset: const Offset(0, 8),
+    return GestureDetector(
+      onTap: () => Navigator.pushNamed(context, '/market-prices'),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF1565C0), Color(0xFF0D47A1)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.18),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Row(
-                        children: [
-                          Icon(Icons.auto_awesome, color: Color(0xFFFFD875), size: 14),
-                          SizedBox(width: 4),
-                          Text('AI Insight',
-                              style: TextStyle(
-                                color: Color(0xFFFFD875), fontSize: 12, fontWeight: FontWeight.w700,
-                              )),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Tomato prices rising 18% this week in Delhi Mandi. Best time to sell!',
-                  style: TextStyle(
-                    color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600, height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Text('View Market →',
-                      style: TextStyle(
-                        color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700,
-                      )),
-                ),
-              ],
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF1565C0).withOpacity(0.30),
+              blurRadius: 20, offset: const Offset(0, 8),
             ),
-          ),
-          const SizedBox(width: 16),
-          const Text('📈', style: TextStyle(fontSize: 52)),
-        ],
+          ],
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.18),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.auto_awesome, color: Color(0xFFFFD875), size: 14),
+                            SizedBox(width: 4),
+                            Text('AI Insight',
+                                style: TextStyle(
+                                  color: Color(0xFFFFD875), fontSize: 12, fontWeight: FontWeight.w700,
+                                )),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Tomato prices rising 18% this week in Delhi Mandi. Best time to sell!',
+                    style: TextStyle(
+                      color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600, height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Text('View Market →',
+                        style: TextStyle(
+                          color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700,
+                        )),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 16),
+            const Text('📈', style: TextStyle(fontSize: 52)),
+          ],
+        ),
       ),
     );
   }
@@ -371,8 +374,35 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen>
   }
 
   Widget _buildDashCard(_DashCard card, int index) {
-    return GestureDetector(
-      onTap: () => _showFeatureSheet(card),
+    return InkWell(
+      onTap: () {
+        switch (card.id) {
+          case 'upload':
+            Navigator.pushNamed(context, '/upload-produce');
+            break;
+          case 'quality':
+            Navigator.pushNamed(context, '/quality-check');
+            break;
+          case 'market':
+            Navigator.pushNamed(context, '/market-prices');
+            break;
+          case 'coop':
+            Navigator.pushNamed(context, '/micro-coop');
+            break;
+          case 'subsidy':
+            Navigator.pushNamed(context, '/subsidy');
+            break;
+          case 'logistics':
+            Navigator.pushNamed(context, '/logistics');
+            break;
+          case 'community':
+            Navigator.pushNamed(context, '/community-impact');
+            break;
+          default:
+            break;
+        }
+      },
+      borderRadius: BorderRadius.circular(22),
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0.0, end: 1.0),
         duration: Duration(milliseconds: 400 + index * 80),
@@ -536,7 +566,30 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen>
               final isSelected = i == _selectedIndex;
               final isCenter = i == 2;
               return GestureDetector(
-                onTap: () => setState(() => _selectedIndex = i),
+                onTap: () {
+                  setState(() => _selectedIndex = i);
+                  switch (i) {
+                    case 0:
+                      // Home - stay on dashboard
+                      break;
+                    case 1:
+                      // Prices
+                      Navigator.pushNamed(context, '/market-prices');
+                      break;
+                    case 2:
+                      // Upload
+                      Navigator.pushNamed(context, '/upload-produce');
+                      break;
+                    case 3:
+                      // Co-ops
+                      Navigator.pushNamed(context, '/micro-coop');
+                      break;
+                    case 4:
+                      // Profile
+                      Navigator.pushNamed(context, '/farmer-profile');
+                      break;
+                  }
+                },
                 child: isCenter
                     ? Container(
                         padding: const EdgeInsets.all(14),
@@ -572,65 +625,6 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen>
               );
             }),
           ),
-        ),
-      ),
-    );
-  }
-
-  void _showFeatureSheet(_DashCard card) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (_) => Container(
-        padding: const EdgeInsets.all(28),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40, height: 4,
-              decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(4)),
-            ),
-            const SizedBox(height: 22),
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: card.gradient),
-                borderRadius: BorderRadius.circular(22),
-                boxShadow: [
-                  BoxShadow(color: card.gradient.first.withOpacity(0.30), blurRadius: 18, offset: const Offset(0, 8)),
-                ],
-              ),
-              child: Icon(card.icon, color: Colors.white, size: 32),
-            ),
-            const SizedBox(height: 18),
-            Text(card.label,
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF1A2B22))),
-            const SizedBox(height: 8),
-            Text(card.sublabel,
-                style: TextStyle(fontSize: 15, color: Colors.grey[500], fontWeight: FontWeight.w500)),
-            const SizedBox(height: 28),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => Navigator.pop(context),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: card.gradient.first,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                  elevation: 0,
-                ),
-                child: const Text('Open Feature',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
         ),
       ),
     );
