@@ -1,5 +1,10 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../models/match_result.dart';
+import '../services/match_service.dart';
+import '../services/auth_service.dart';
+import '../services/language_service.dart';
+import '../services/notification_service.dart';
 
 class VendorDashboardScreen extends StatefulWidget {
   const VendorDashboardScreen({super.key});
@@ -13,6 +18,18 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen>
   late final AnimationController _ctrl;
   late final Animation<double> _fade;
   int _selectedIndex = 0;
+  int _matchTab = 0;
+  late final Map<String, List<MatchResult>> _matches;
+  int _unreadCount = 0;
+  String _userName = 'Buyer';
+
+  String _t(String k) => LanguageService.t(k);
+  String _greeting() {
+    final h = DateTime.now().hour;
+    if (h < 12) return _t('good_morning');
+    if (h < 17) return _t('good_afternoon');
+    return _t('good_evening');
+  }
 
   @override
   void initState() {
@@ -21,7 +38,74 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen>
         vsync: this, duration: const Duration(milliseconds: 700))
       ..forward();
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
+    _matches = MatchService.getMatchesForBuyer(
+      buyerState: 'Maharashtra',
+      buyerCrop: 'Tomato',
+      buyerQtyKg: 500,
+    );
+    _loadUserData();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scheduleMatchPopup());
   }
+
+  Future<void> _loadUserData() async {
+    final name = await AuthService.getSavedName();
+    final count = await NotificationService.unreadCount();
+    if (mounted) setState(() { _userName = name; _unreadCount = count; });
+  }
+
+  Future<void> _scheduleMatchPopup() async {
+    await Future.delayed(const Duration(milliseconds: 1200));
+    if (!mounted) return;
+    final excellent = (_matches['farmers'] ?? []).where((m) => m.score >= 80).length
+        + (_matches['logistics'] ?? []).where((m) => m.score >= 80).length;
+    if (excellent > 0) {
+      await NotificationService.notifyMatchesFound(excellentCount: excellent, role: 'vendor');
+      if (mounted) _showMatchPopup(excellent);
+    }
+  }
+
+  void _showMatchPopup(int count) {
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (_) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('🎉', style: TextStyle(fontSize: 44)),
+            const SizedBox(height: 12),
+            Text(_t('new_match'),
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF2A1500))),
+            const SizedBox(height: 8),
+            Text('$count ${_t('excellent_matches')}',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, color: Colors.grey[600])),
+            const SizedBox(height: 22),
+            Row(children: [
+              Expanded(child: TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(_t('dismiss'), style: TextStyle(color: Colors.grey[500])),
+              )),
+              Expanded(child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFE87C2A), foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                onPressed: () {
+                  Navigator.pop(context);
+                  Navigator.pushNamed(context, '/notifications');
+                },
+                child: Text(_t('view_notifications')),
+              )),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
+
 
   @override
   void dispose() {
@@ -132,9 +216,8 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen>
                         children: [
                           _buildTopPickCard(),
                           const SizedBox(height: 26),
-                          const Text(
-                            'Marketplace Tools',
-                            style: TextStyle(
+                          Text(_t('marketplace_tools'),
+                            style: const TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w800,
                               color: Color(0xFF2A1500),
@@ -142,6 +225,8 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen>
                           ),
                           const SizedBox(height: 16),
                           _buildCardGrid(),
+                          const SizedBox(height: 26),
+                          _buildOptimalMatchesVendor(),
                           const SizedBox(height: 26),
                           _buildOrdersSection(),
                         ],
@@ -180,38 +265,45 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen>
             child: const Center(child: Text('🛒', style: TextStyle(fontSize: 22))),
           ),
           const SizedBox(width: 14),
-          const Column(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Welcome, Vendor!',
-                  style: TextStyle(
+              Text('${_greeting()}, $_userName!',
+                  style: const TextStyle(
                     fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white,
                   )),
-              Text('Fresh Market India • Wholesaler',
-                  style: TextStyle(
+              Text(_t('buyer'),
+                  style: const TextStyle(
                     fontSize: 13, color: Color(0xFFFFCB9A), fontWeight: FontWeight.w500,
                   )),
             ],
           ),
           const Spacer(),
-          Stack(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(14),
+          GestureDetector(
+            onTap: () async {
+              await Navigator.pushNamed(context, '/notifications');
+              final count = await NotificationService.unreadCount();
+              if (mounted) setState(() => _unreadCount = count);
+            },
+            child: Stack(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(Icons.notifications_outlined, color: Colors.white, size: 22),
                 ),
-                child: const Icon(Icons.notifications_outlined, color: Colors.white, size: 22),
-              ),
-              Positioned(
-                top: 8, right: 8,
-                child: Container(
-                  width: 8, height: 8,
-                  decoration: const BoxDecoration(color: Color(0xFFFF5252), shape: BoxShape.circle),
+                if (_unreadCount > 0) Positioned(
+                  top: 6, right: 6,
+                  child: Container(
+                    width: 10, height: 10,
+                    decoration: const BoxDecoration(color: Color(0xFFFF5252), shape: BoxShape.circle),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -459,6 +551,316 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen>
       ),
     );
   }
+
+  // ─── Optimal Matches ────────────────────────────────────────────────────
+
+  Widget _buildOptimalMatchesVendor() {
+    final farmers = _matches['farmers'] ?? [];
+    final logistics = _matches['logistics'] ?? [];
+    final currentList = _matchTab == 0 ? farmers : logistics;
+    final topMatches = currentList.take(5).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('🤝 Optimal Matches',
+                style: TextStyle(
+                  fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF2A1500),
+                )),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE87C2A).withOpacity(0.10),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                '${currentList.length} found',
+                style: const TextStyle(
+                  color: Color(0xFFE87C2A), fontSize: 12, fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: [
+              BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2)),
+            ],
+          ),
+          child: Row(
+            children: [
+              _buildVendorMatchTab(0, '🌾 Farmers (${farmers.length})', const Color(0xFF1A5C36)),
+              _buildVendorMatchTab(1, '🚚 Logistics (${logistics.length})', const Color(0xFF1E6FA8)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (topMatches.isEmpty)
+          _buildVendorEmptyMatches()
+        else
+          ...topMatches.asMap().entries.map((e) => _buildVendorMatchCard(e.value, e.key)),
+      ],
+    );
+  }
+
+  Widget _buildVendorMatchTab(int index, String label, Color activeColor) {
+    final isActive = _matchTab == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _matchTab = index),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: isActive ? activeColor : Colors.transparent,
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: isActive ? Colors.white : Colors.grey[500],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVendorMatchCard(MatchResult match, int index) {
+    final scoreColor = match.score >= 80
+        ? const Color(0xFF1A5C36)
+        : match.score >= 60
+            ? const Color(0xFFE87C2A)
+            : Colors.redAccent;
+    final roleEmoji = match.role == 'farmer' ? '🌾' : '🚚';
+    final roleColor = match.role == 'farmer' ? const Color(0xFF1A5C36) : const Color(0xFF1E6FA8);
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: Duration(milliseconds: 300 + index * 80),
+      curve: Curves.easeOutBack,
+      builder: (_, val, child) => Transform.scale(scale: val, child: child),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 14, offset: const Offset(0, 4))],
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 48, height: 48,
+                  decoration: BoxDecoration(
+                    color: roleColor.withOpacity(0.10),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Center(child: Text(roleEmoji, style: const TextStyle(fontSize: 22))),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(match.name,
+                                style: const TextStyle(
+                                  fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF2A1500),
+                                )),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: scoreColor.withOpacity(0.12),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(match.scoreLabel,
+                                style: TextStyle(
+                                  fontSize: 11, fontWeight: FontWeight.w700, color: scoreColor,
+                                )),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text('${match.state} • ${match.detail}',
+                          style: TextStyle(fontSize: 12, color: Colors.grey[500], fontWeight: FontWeight.w500)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.0, end: match.score / 100),
+                duration: Duration(milliseconds: 600 + index * 100),
+                curve: Curves.easeOutCubic,
+                builder: (_, val, __) => LinearProgressIndicator(
+                  value: val,
+                  minHeight: 6,
+                  backgroundColor: Colors.grey[100],
+                  valueColor: AlwaysStoppedAnimation<Color>(scoreColor),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFBE9D8),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(match.tag,
+                      style: const TextStyle(
+                        fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFB25210),
+                      )),
+                ),
+                Text('Score: ${match.score}/100',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: scoreColor)),
+                GestureDetector(
+                  onTap: () => _showVendorContactSheet(match),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFE87C2A), Color(0xFFD4610F)],
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Text('Connect',
+                        style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVendorEmptyMatches() {
+    return Container(
+      padding: const EdgeInsets.all(32),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+      child: Column(
+        children: [
+          const Text('🔍', style: TextStyle(fontSize: 40)),
+          const SizedBox(height: 12),
+          Text(
+            'No matches yet. Complete your profile\nto get better recommendations.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 14, color: Colors.grey[500], fontWeight: FontWeight.w500),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showVendorContactSheet(MatchResult match) {
+    final roleEmoji = match.role == 'farmer' ? '🌾' : '🚚';
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => Container(
+        padding: const EdgeInsets.all(28),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(4))),
+            const SizedBox(height: 22),
+            Text('$roleEmoji ${match.name}',
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF2A1500))),
+            const SizedBox(height: 6),
+            Text(match.detail, style: TextStyle(fontSize: 14, color: Colors.grey[500])),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFBE9D8),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text('Match Score: ${match.score}/100 • ${match.scoreLabel}',
+                  style: const TextStyle(color: Color(0xFFE87C2A), fontWeight: FontWeight.w700)),
+            ),
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE87C2A),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.call_rounded, color: Colors.white, size: 18),
+                          SizedBox(width: 8),
+                          Text('Call Now', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF25D366),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.chat_bubble_rounded, color: Colors.white, size: 18),
+                          SizedBox(width: 8),
+                          Text('WhatsApp', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ─── Orders Section ──────────────────────────────────────────────────────
 
   Widget _buildOrdersSection() {
     final orders = [

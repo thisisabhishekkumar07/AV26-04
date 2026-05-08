@@ -72,10 +72,7 @@ class _SplashScreenState extends State<SplashScreen>
       curve: const Interval(0.72, 1.0, curve: Curves.easeOut),
     );
 
-    Timer(const Duration(milliseconds: 3900), () {
-      if (!mounted) return;
-      Navigator.of(context).pushReplacementNamed('/home');
-    });
+    // Navigation handled by _SessionRouter in main.dart
   }
 
   @override

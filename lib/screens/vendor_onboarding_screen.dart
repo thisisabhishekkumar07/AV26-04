@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../services/language_service.dart';
 
 class VendorOnboardingScreen extends StatefulWidget {
   const VendorOnboardingScreen({super.key});
@@ -24,6 +25,7 @@ class _VendorOnboardingScreenState extends State<VendorOnboardingScreen>
 
   late final AnimationController _animCtrl;
   late final Animation<double> _fade;
+  String _t(String k) => LanguageService.t(k);
 
   final List<String> _buyerTypes = [
     'Retailer',
@@ -109,39 +111,39 @@ class _VendorOnboardingScreenState extends State<VendorOnboardingScreen>
                           children: [
                             const SizedBox(height: 20),
                             _buildSectionCard(
-                              title: '🏢 Business Details',
+                              title: _t('business_details'),
                               children: [
                                 _buildField(
                                   controller: _nameCtrl,
-                                  label: 'Vendor / Business Name',
-                                  hint: 'Enter business name',
+                                  label: _t('vendor_name'),
+                                  hint: _t('enter_name'),
                                   icon: Icons.storefront_outlined,
-                                  validator: (v) => v!.isEmpty ? 'Required' : null,
+                                  validator: (v) => v!.isEmpty ? _t('required') : null,
                                 ),
                                 const SizedBox(height: 16),
                                 _buildField(
                                   controller: _phoneCtrl,
-                                  label: 'Phone Number',
-                                  hint: '10-digit mobile number',
+                                  label: _t('phone_number'),
+                                  hint: _t('phone_hint'),
                                   icon: Icons.phone_outlined,
                                   keyboardType: TextInputType.phone,
                                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                                   maxLength: 10,
-                                  validator: (v) => v!.length < 10 ? 'Enter valid number' : null,
+                                  validator: (v) => v!.length < 10 ? _t('invalid_number') : null,
                                 ),
                                 const SizedBox(height: 16),
                                 _buildField(
                                   controller: _locationCtrl,
-                                  label: 'Location',
+                                  label: _t('location'),
                                   hint: 'City or area',
                                   icon: Icons.location_on_outlined,
-                                  validator: (v) => v!.isEmpty ? 'Required' : null,
+                                  validator: (v) => v!.isEmpty ? _t('required') : null,
                                 ),
                                 const SizedBox(height: 16),
                                 _buildDropdown(
-                                  label: 'Buyer Type',
+                                  label: _t('buyer_type'),
                                   value: _buyerType,
-                                  hint: 'Select buyer type',
+                                  hint: _t('select_buyer_type'),
                                   items: _buyerTypes,
                                   icon: Icons.category_outlined,
                                   onChanged: (val) => setState(() => _buyerType = val),
@@ -150,44 +152,44 @@ class _VendorOnboardingScreenState extends State<VendorOnboardingScreen>
                             ),
                             const SizedBox(height: 18),
                             _buildSectionCard(
-                              title: '🛒 Buying Requirements',
+                              title: _t('buying_req'),
                               children: [
                                 _buildField(
                                   controller: _cropsCtrl,
-                                  label: 'Crops Needed',
+                                  label: _t('crops_needed'),
                                   hint: 'e.g. Tomato, Onion, Rice',
                                   icon: Icons.grass_rounded,
-                                  validator: (v) => v!.isEmpty ? 'Required' : null,
+                                  validator: (v) => v!.isEmpty ? _t('required') : null,
                                 ),
                                 const SizedBox(height: 16),
                                 _buildField(
                                   controller: _quantityCtrl,
-                                  label: 'Quantity Needed',
+                                  label: _t('quantity_needed'),
                                   hint: 'e.g. 200 kg per week',
                                   icon: Icons.scale_outlined,
-                                  validator: (v) => v!.isEmpty ? 'Required' : null,
+                                  validator: (v) => v!.isEmpty ? _t('required') : null,
                                 ),
                                 const SizedBox(height: 16),
                                 _buildField(
                                   controller: _qualityCtrl,
-                                  label: 'Preferred Quality Grade',
+                                  label: _t('quality_grade'),
                                   hint: 'e.g. Grade A, Export quality',
                                   icon: Icons.verified_outlined,
-                                  validator: (v) => v!.isEmpty ? 'Required' : null,
+                                  validator: (v) => v!.isEmpty ? _t('required') : null,
                                 ),
                                 const SizedBox(height: 16),
                                 _buildField(
                                   controller: _deliveryCtrl,
-                                  label: 'Delivery Location',
+                                  label: _t('delivery_location'),
                                   hint: 'e.g. Azadpur Mandi, Delhi',
                                   icon: Icons.local_shipping_outlined,
-                                  validator: (v) => v!.isEmpty ? 'Required' : null,
+                                  validator: (v) => v!.isEmpty ? _t('required') : null,
                                 ),
                                 const SizedBox(height: 16),
                                 _buildDropdown(
-                                  label: 'Buying Frequency',
+                                  label: _t('buying_frequency'),
                                   value: _frequency,
-                                  hint: 'How often do you buy?',
+                                  hint: _t('how_often'),
                                   items: _frequencies,
                                   icon: Icons.repeat_rounded,
                                   onChanged: (val) => setState(() => _frequency = val),
@@ -228,16 +230,16 @@ class _VendorOnboardingScreenState extends State<VendorOnboardingScreen>
             ),
           ),
           const SizedBox(width: 16),
-          const Column(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Vendor Registration',
-                  style: TextStyle(
+              Text(_t('vendor_reg'),
+                  style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
                   )),
-              Text('Set up your buying profile',
+              Text(_t('setup_buying'),
                   style: TextStyle(
                     fontSize: 13,
                     color: Color(0xFFFFCB9A),
@@ -444,11 +446,11 @@ class _VendorOnboardingScreenState extends State<VendorOnboardingScreen>
                   child: CircularProgressIndicator(
                       strokeWidth: 2.5, color: Colors.white),
                 )
-              : const Row(
+              : Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      'Continue to Dashboard',
+                      _t('continue_dashboard'),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 17,

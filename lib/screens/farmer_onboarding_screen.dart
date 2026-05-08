@@ -1,5 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
+import '../services/language_service.dart';
 
 class FarmerOnboardingScreen extends StatefulWidget {
   const FarmerOnboardingScreen({super.key});
@@ -19,8 +22,11 @@ class _FarmerOnboardingScreenState extends State<FarmerOnboardingScreen>
   final _quantityCtrl = TextEditingController();
   DateTime? _harvestDate;
   String? _needType;
-  bool _photoUploaded = false;
+  XFile? _pickedImage;
   bool _loading = false;
+  final _picker = ImagePicker();
+
+  String _t(String k) => LanguageService.t(k);
 
   late final AnimationController _animCtrl;
   late final Animation<double> _fade;
@@ -120,64 +126,64 @@ class _FarmerOnboardingScreenState extends State<FarmerOnboardingScreen>
                           children: [
                             const SizedBox(height: 20),
                             _buildSectionCard(
-                              title: '👤 Personal Details',
+                              title: _t('personal_details'),
                               children: [
                                 _buildField(
                                   controller: _nameCtrl,
-                                  label: 'Farmer Name',
-                                  hint: 'Enter your full name',
+                                  label: _t('farmer_name'),
+                                  hint: _t('enter_name'),
                                   icon: Icons.person_outline_rounded,
-                                  validator: (v) => v!.isEmpty ? 'Required' : null,
+                                  validator: (v) => v!.isEmpty ? _t('required') : null,
                                 ),
                                 const SizedBox(height: 16),
                                 _buildField(
                                   controller: _phoneCtrl,
-                                  label: 'Phone Number',
-                                  hint: '10-digit mobile number',
+                                  label: _t('phone_number'),
+                                  hint: _t('phone_hint'),
                                   icon: Icons.phone_outlined,
                                   keyboardType: TextInputType.phone,
                                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                                   maxLength: 10,
-                                  validator: (v) => v!.length < 10 ? 'Enter valid number' : null,
+                                  validator: (v) => v!.length < 10 ? _t('invalid_number') : null,
                                 ),
                                 const SizedBox(height: 16),
                                 _buildField(
                                   controller: _villageCtrl,
-                                  label: 'Village / Location',
+                                  label: _t('village'),
                                   hint: 'e.g. Rampur, UP',
                                   icon: Icons.location_on_outlined,
-                                  validator: (v) => v!.isEmpty ? 'Required' : null,
+                                  validator: (v) => v!.isEmpty ? _t('required') : null,
                                 ),
                               ],
                             ),
                             const SizedBox(height: 18),
                             _buildSectionCard(
-                              title: '🌾 Farm Details',
+                              title: _t('farm_section'),
                               children: [
                                 _buildField(
                                   controller: _farmSizeCtrl,
-                                  label: 'Farm Size',
+                                  label: _t('farm_size'),
                                   hint: 'e.g. 2.5 acres',
                                   icon: Icons.crop_square_rounded,
                                   keyboardType: TextInputType.number,
-                                  validator: (v) => v!.isEmpty ? 'Required' : null,
+                                  validator: (v) => v!.isEmpty ? _t('required') : null,
                                 ),
                                 const SizedBox(height: 16),
                                 _buildField(
                                   controller: _cropCtrl,
-                                  label: 'Main Crop',
+                                  label: _t('main_crop'),
                                   hint: 'e.g. Wheat, Rice, Tomato',
                                   icon: Icons.grass_rounded,
-                                  validator: (v) => v!.isEmpty ? 'Required' : null,
+                                  validator: (v) => v!.isEmpty ? _t('required') : null,
                                 ),
                                 const SizedBox(height: 16),
                                 _buildField(
                                   controller: _quantityCtrl,
-                                  label: 'Crop Quantity',
+                                  label: _t('crop_quantity'),
                                   hint: 'e.g. 500 kg',
                                   icon: Icons.scale_outlined,
                                   keyboardType: TextInputType.number,
-                                  validator: (v) => v!.isEmpty ? 'Required' : null,
+                                  validator: (v) => v!.isEmpty ? _t('required') : null,
                                 ),
                                 const SizedBox(height: 16),
                                 _buildDateField(),
@@ -221,16 +227,16 @@ class _FarmerOnboardingScreenState extends State<FarmerOnboardingScreen>
             ),
           ),
           const SizedBox(width: 16),
-          const Column(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Farmer Registration',
-                  style: TextStyle(
+              Text(_t('farmer_reg'),
+                  style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
                   )),
-              Text('Tell us about your farm',
+              Text(_t('farm_details'),
                   style: TextStyle(
                     fontSize: 13,
                     color: Color(0xFFAAD4BC),
@@ -352,8 +358,8 @@ class _FarmerOnboardingScreenState extends State<FarmerOnboardingScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Expected Harvest Date',
-            style: TextStyle(
+        Text(_t('harvest_date'),
+            style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
               color: Color(0xFF2A4C38),
@@ -375,7 +381,7 @@ class _FarmerOnboardingScreenState extends State<FarmerOnboardingScreen>
                 const SizedBox(width: 12),
                 Text(
                   _harvestDate == null
-                      ? 'Select harvest date'
+                      ? _t('select_harvest')
                       : '${_harvestDate!.day}/${_harvestDate!.month}/${_harvestDate!.year}',
                   style: TextStyle(
                     fontSize: 15,
@@ -400,8 +406,8 @@ class _FarmerOnboardingScreenState extends State<FarmerOnboardingScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Need Type',
-            style: TextStyle(
+        Text(_t('need_type'),
+            style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
               color: Color(0xFF2A4C38),
@@ -418,7 +424,7 @@ class _FarmerOnboardingScreenState extends State<FarmerOnboardingScreen>
             child: DropdownButton<String>(
               isExpanded: true,
               value: _needType,
-              hint: Text('Select your need',
+              hint: Text(_t('select_need'),
                   style: TextStyle(color: Colors.grey[400], fontWeight: FontWeight.w400)),
               icon: const Icon(Icons.keyboard_arrow_down_rounded,
                   color: Color(0xFF2E7D52)),
@@ -442,75 +448,118 @@ class _FarmerOnboardingScreenState extends State<FarmerOnboardingScreen>
   }
 
   Widget _buildPhotoUpload() {
+    final uploaded = _pickedImage != null;
     return GestureDetector(
-      onTap: () => setState(() => _photoUploaded = true),
+      onTap: _showPhotoSourceDialog,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         width: double.infinity,
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: _photoUploaded
-              ? const Color(0xFFDCF0E4)
-              : Colors.white,
+          color: uploaded ? const Color(0xFFDCF0E4) : Colors.white,
           borderRadius: BorderRadius.circular(22),
           border: Border.all(
-            color: _photoUploaded
-                ? const Color(0xFF1A5C36)
-                : const Color(0xFFCCDDD4),
-            width: _photoUploaded ? 2 : 1.5,
-            style: BorderStyle.solid,
+            color: uploaded ? const Color(0xFF1A5C36) : const Color(0xFFCCDDD4),
+            width: uploaded ? 2 : 1.5,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 14,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 14, offset: const Offset(0, 4))],
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              _photoUploaded
-                  ? Icons.check_circle_rounded
-                  : Icons.camera_alt_outlined,
-              color: _photoUploaded
-                  ? const Color(0xFF1A5C36)
-                  : const Color(0xFF6B9E7D),
-              size: 28,
-            ),
-            const SizedBox(width: 14),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _photoUploaded ? 'Crop Photo Uploaded ✓' : 'Upload Crop Photo',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: _photoUploaded
-                        ? const Color(0xFF1A5C36)
-                        : const Color(0xFF2A4C38),
-                  ),
+        child: uploaded
+            ? Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.file(File(_pickedImage!.path), width: 60, height: 60, fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const Icon(Icons.check_circle_rounded, color: Color(0xFF1A5C36), size: 32)),
                 ),
-                Text(
-                  _photoUploaded
-                      ? 'AI will assess quality from your photo'
-                      : 'Tap to upload or take a photo',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Colors.grey[500],
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+                const SizedBox(width: 14),
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(_t('photo_uploaded'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF1A5C36))),
+                  Text(_t('photo_hint'), style: TextStyle(fontSize: 13, color: Colors.grey[500])),
+                ]),
+              ])
+            : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(Icons.camera_alt_outlined, color: Colors.grey[500], size: 28),
+                const SizedBox(width: 14),
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(_t('upload_photo'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2A4C38))),
+                  Text(_t('photo_sub'), style: TextStyle(fontSize: 13, color: Colors.grey[500])),
+                ]),
+              ]),
       ),
     );
   }
+
+  void _showPhotoSourceDialog() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => Container(
+        padding: const EdgeInsets.all(24),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 40, height: 4,
+              decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(4))),
+          const SizedBox(height: 18),
+          Text(_t('photo_source'),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF1A2B22))),
+          const SizedBox(height: 20),
+          Row(children: [
+            Expanded(child: _photoSourceBtn(
+              icon: Icons.camera_alt_rounded,
+              label: _t('camera'),
+              onTap: () { Navigator.pop(context); _pickImage(ImageSource.camera); },
+            )),
+            const SizedBox(width: 12),
+            Expanded(child: _photoSourceBtn(
+              icon: Icons.photo_library_rounded,
+              label: _t('gallery'),
+              onTap: () { Navigator.pop(context); _pickImage(ImageSource.gallery); },
+            )),
+          ]),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+  }
+
+  Widget _photoSourceBtn({required IconData icon, required String label, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF3F8F5),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFD4E6DA)),
+        ),
+        child: Column(children: [
+          Icon(icon, color: const Color(0xFF1A5C36), size: 32),
+          const SizedBox(height: 8),
+          Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF1A5C36))),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final img = await _picker.pickImage(source: source, imageQuality: 80);
+      if (img != null && mounted) setState(() => _pickedImage = img);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(_t('permission_denied')),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ));
+      }
+    }
+  }
+
+
 
   Widget _buildContinueButton() {
     return GestureDetector(
@@ -542,11 +591,11 @@ class _FarmerOnboardingScreenState extends State<FarmerOnboardingScreen>
                   child: CircularProgressIndicator(
                       strokeWidth: 2.5, color: Colors.white),
                 )
-              : const Row(
+              : Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      'Continue to Dashboard',
+                      _t('continue_dashboard'),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 17,

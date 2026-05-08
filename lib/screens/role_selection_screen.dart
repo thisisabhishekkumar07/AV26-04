@@ -1,5 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../services/auth_service.dart';
+import '../services/language_service.dart';
 
 class RoleSelectionScreen extends StatefulWidget {
   const RoleSelectionScreen({super.key});
@@ -10,10 +12,16 @@ class RoleSelectionScreen extends StatefulWidget {
 
 class _RoleSelectionScreenState extends State<RoleSelectionScreen>
     with SingleTickerProviderStateMixin {
+  String _t(String k) => LanguageService.t(k);
   String? _selectedRole;
   late final AnimationController _ctrl;
   late final Animation<double> _fade;
   late final Animation<Offset> _slide;
+
+  // Passed from login screen
+  bool _stayLoggedIn = false;
+  String _phone = '';
+  String _name = '';
 
   @override
   void initState() {
@@ -27,9 +35,41 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is Map<String, dynamic>) {
+      _stayLoggedIn = args['stayLoggedIn'] as bool? ?? false;
+      _phone = args['phone'] as String? ?? '';
+      _name = args['name'] as String? ?? '';
+    }
+  }
+
+  @override
   void dispose() {
     _ctrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleContinue() async {
+    if (_selectedRole == null) return;
+
+    if (_stayLoggedIn) {
+      await AuthService.saveSession(role: _selectedRole!, phone: _phone, name: _name);
+    }
+
+    if (!mounted) return;
+    switch (_selectedRole) {
+      case 'farmer':
+        Navigator.of(context).pushNamed('/farmer-onboarding');
+        break;
+      case 'logistics':
+        Navigator.of(context).pushNamed('/logistics-onboarding');
+        break;
+      case 'vendor':
+      default:
+        Navigator.of(context).pushNamed('/vendor-onboarding');
+    }
   }
 
   @override
@@ -57,7 +97,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
             left: 0,
             right: 0,
             child: Container(
-              height: 200,
+              height: 220,
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
@@ -79,7 +119,8 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                     children: [
                       const SizedBox(height: 28),
                       _buildHeader(),
-                      const SizedBox(height: 40),
+                      const SizedBox(height: 32),
+                      // Farmer card
                       _RoleCard(
                         id: 'farmer',
                         selected: _selectedRole == 'farmer',
@@ -87,11 +128,10 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                         iconBg: const LinearGradient(
                           colors: [Color(0xFF2E7D52), Color(0xFF1A5C36)],
                         ),
-                        label: 'Farmer',
+                        label: _t('farmer'),
                         sublabel: 'किसान',
-                        description:
-                            'I want to sell crops, check prices, find subsidies, and connect with buyers.',
-                        tags: const ['Sell Crops', 'Find Buyers', 'Subsidies', 'Market Prices'],
+                        description: _t('farmer_sub'),
+                        tags: const ['Sell Crops', 'Find Buyers', 'Market Prices', 'Subsidies'],
                         tagColor: const Color(0xFF1A5C36),
                         tagBg: const Color(0xFFDCF0E4),
                         illustrationColors: const [
@@ -102,7 +142,32 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                         accentColor: const Color(0xFF1A5C36),
                         onTap: () => setState(() => _selectedRole = 'farmer'),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 18),
+                      // Logistics card
+                      _RoleCard(
+                        id: 'logistics',
+                        selected: _selectedRole == 'logistics',
+                        icon: Icons.local_shipping_rounded,
+                        iconBg: const LinearGradient(
+                          colors: [Color(0xFF1E6FA8), Color(0xFF2E88C5)],
+                        ),
+                        label: 'Logistics',
+                        sublabel: 'परिवहन',
+                        description:
+                            'Offer transport vehicles, accept freight loads and earn from farmers.',
+                        tags: const ['Offer Vehicles', 'Freight Loads', 'Earn Revenue', 'Find Farmers'],
+                        tagColor: const Color(0xFF1E6FA8),
+                        tagBg: const Color(0xFFD9EEF8),
+                        illustrationColors: const [
+                          Color(0xFF5BA8D4),
+                          Color(0xFF1E6FA8),
+                          Color(0xFFFFD875),
+                        ],
+                        accentColor: const Color(0xFF1E6FA8),
+                        onTap: () => setState(() => _selectedRole = 'logistics'),
+                      ),
+                      const SizedBox(height: 18),
+                      // Buyer / Vendor card
                       _RoleCard(
                         id: 'vendor',
                         selected: _selectedRole == 'vendor',
@@ -110,11 +175,11 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                         iconBg: const LinearGradient(
                           colors: [Color(0xFFE87C2A), Color(0xFFD4610F)],
                         ),
-                        label: 'Vendor / Buyer',
-                        sublabel: 'व्यापारी / खरीदार',
+                        label: 'Buyer',
+                        sublabel: 'खरीदार',
                         description:
-                            'I want to buy verified produce directly from farmers and micro-cooperatives.',
-                        tags: const ['Buy Produce', 'Verified Farmers', 'Bulk Orders', 'Direct Trade'],
+                            'Buy verified produce directly from farmers and micro-cooperatives.',
+                        tags: const ['Buy Produce', 'Direct Trade', 'Bulk Orders', 'Verified Farmers'],
                         tagColor: const Color(0xFFB25210),
                         tagBg: const Color(0xFFFBE9D8),
                         illustrationColors: const [
@@ -125,7 +190,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                         accentColor: const Color(0xFFE87C2A),
                         onTap: () => setState(() => _selectedRole = 'vendor'),
                       ),
-                      const SizedBox(height: 36),
+                      const SizedBox(height: 32),
                       _buildContinueButton(),
                       const SizedBox(height: 24),
                     ],
@@ -167,16 +232,19 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
 
   Widget _buildContinueButton() {
     final canContinue = _selectedRole != null;
+    final accentColor = _selectedRole == 'farmer'
+        ? const Color(0xFF1A5C36)
+        : _selectedRole == 'logistics'
+            ? const Color(0xFF1E6FA8)
+            : const Color(0xFFE87C2A);
+    final roleLabel = _selectedRole == 'farmer'
+        ? 'Farmer'
+        : _selectedRole == 'logistics'
+            ? 'Logistics Provider'
+            : 'Buyer';
+
     return GestureDetector(
-      onTap: canContinue
-          ? () {
-              if (_selectedRole == 'farmer') {
-                Navigator.of(context).pushNamed('/farmer-onboarding');
-              } else {
-                Navigator.of(context).pushNamed('/vendor-onboarding');
-              }
-            }
-          : null,
+      onTap: canContinue ? _handleContinue : null,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         width: double.infinity,
@@ -186,7 +254,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
               ? LinearGradient(
                   colors: _selectedRole == 'farmer'
                       ? [const Color(0xFF1A5C36), const Color(0xFF2E7D52)]
-                      : [const Color(0xFFE87C2A), const Color(0xFFD4610F)],
+                      : _selectedRole == 'logistics'
+                          ? [const Color(0xFF1E6FA8), const Color(0xFF2E88C5)]
+                          : [const Color(0xFFE87C2A), const Color(0xFFD4610F)],
                 )
               : null,
           color: canContinue ? null : const Color(0xFFDDE8E0),
@@ -194,10 +264,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
           boxShadow: canContinue
               ? [
                   BoxShadow(
-                    color: (_selectedRole == 'farmer'
-                            ? const Color(0xFF1A5C36)
-                            : const Color(0xFFE87C2A))
-                        .withOpacity(0.35),
+                    color: accentColor.withOpacity(0.35),
                     blurRadius: 20,
                     offset: const Offset(0, 10),
                   ),
@@ -208,7 +275,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              canContinue ? 'Continue as ${_selectedRole == "farmer" ? "Farmer" : "Vendor"}' : 'Select a Role',
+              canContinue ? 'Continue as $roleLabel' : 'Select a Role',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
@@ -226,6 +293,8 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
     );
   }
 }
+
+// ─── Role Card Widget ─────────────────────────────────────────────────────────
 
 class _RoleCard extends StatelessWidget {
   final String id;
@@ -292,7 +361,7 @@ class _RoleCard extends StatelessWidget {
                 top: 0,
                 left: 0,
                 right: 0,
-                height: 96,
+                height: 88,
                 child: _buildIllustrationStrip(),
               ),
               // Selected check
@@ -310,7 +379,7 @@ class _RoleCard extends StatelessWidget {
                   ),
                 ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(22, 108, 22, 22),
+                padding: const EdgeInsets.fromLTRB(22, 100, 22, 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -355,17 +424,17 @@ class _RoleCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                     Text(
                       description,
                       style: TextStyle(
-                        fontSize: 14,
-                        height: 1.55,
+                        fontSize: 13,
+                        height: 1.5,
                         color: Colors.grey[600],
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -393,7 +462,6 @@ class _RoleCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          // Decorative circles
           Positioned(
             right: -20,
             top: -20,
@@ -408,7 +476,7 @@ class _RoleCard extends StatelessWidget {
           ),
           Positioned(
             left: 30,
-            top: 20,
+            top: 14,
             child: Container(
               width: 60,
               height: 60,
@@ -419,12 +487,7 @@ class _RoleCard extends StatelessWidget {
             ),
           ),
           Center(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, color: Colors.white.withOpacity(0.22), size: 72),
-              ],
-            ),
+            child: Icon(icon, color: Colors.white.withOpacity(0.22), size: 66),
           ),
         ],
       ),
@@ -433,7 +496,7 @@ class _RoleCard extends StatelessWidget {
 
   Widget _buildTag(String text) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: BoxDecoration(
         color: tagBg,
         borderRadius: BorderRadius.circular(30),
@@ -441,7 +504,7 @@ class _RoleCard extends StatelessWidget {
       child: Text(
         text,
         style: TextStyle(
-          fontSize: 12,
+          fontSize: 11,
           fontWeight: FontWeight.w700,
           color: tagColor,
         ),
