@@ -198,7 +198,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen>
                   style: TextStyle(
                     fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white,
                   )),
-              Text('Abhishek Kumar • Bihar',
+              Text('Rajnish Ranjan • Bihar',
                   style: TextStyle(
                     fontSize: 13, color: Color(0xFFAAD4BC), fontWeight: FontWeight.w500,
                   )),
