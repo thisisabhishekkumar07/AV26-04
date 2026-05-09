@@ -178,6 +178,15 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen>
       tag: 'Impact',
       tagColor: Color(0xFFAD1457),
     ),
+    _DashCard(
+      id: 'voice-assistant',
+      icon: Icons.mic_rounded,
+      label: 'Voice AI Assistant',
+      sublabel: 'Ask, sell, negotiate, transport, subsidy & crop help',
+      gradient: [Color(0xFF6A1B9A), Color(0xFFAB47BC)],
+      tag: 'AI Chat',
+      tagColor: Color(0xFF6A1B9A),
+    ),
   ];
 
   @override
@@ -490,6 +499,9 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen>
             break;
           case 'community':
             Navigator.pushNamed(context, '/community-impact');
+            break;
+          case 'voice-assistant':
+            Navigator.pushNamed(context, '/voice-assistant');
             break;
           default:
             break;
