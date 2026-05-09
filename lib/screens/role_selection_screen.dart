@@ -61,14 +61,14 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
     if (!mounted) return;
     switch (_selectedRole) {
       case 'farmer':
-        Navigator.of(context).pushNamed('/farmer-onboarding');
+        Navigator.of(context).pushReplacementNamed('/farmer-onboarding');
         break;
       case 'logistics':
-        Navigator.of(context).pushNamed('/logistics-onboarding');
+        Navigator.of(context).pushReplacementNamed('/logistics-onboarding');
         break;
       case 'vendor':
       default:
-        Navigator.of(context).pushNamed('/vendor-onboarding');
+        Navigator.of(context).pushReplacementNamed('/vendor-onboarding');
     }
   }
 

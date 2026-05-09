@@ -9,6 +9,8 @@ class MatchService {
   // ─── Simulated Data Pools ─────────────────────────────────────────────────
 
   static const List<Map<String, dynamic>> _farmers = [
+    // Added perfect match for Vendor (Maharashtra/Tomato/500kg)
+    {'id': 'f0', 'name': 'Rajesh Patil', 'state': 'Maharashtra', 'phone': '9876501000', 'crop': 'Tomato', 'qty': 500, 'rating': 5.0},
     {'id': 'f1', 'name': 'Rajnish Kumar', 'state': 'Bihar', 'phone': '9876501001', 'crop': 'Wheat', 'qty': 2000, 'rating': 4.5},
     {'id': 'f2', 'name': 'Priya Devi', 'state': 'Punjab', 'phone': '9876501002', 'crop': 'Rice', 'qty': 5000, 'rating': 4.8},
     {'id': 'f3', 'name': 'Suresh Patel', 'state': 'Gujarat', 'phone': '9876501003', 'crop': 'Tomato', 'qty': 800, 'rating': 4.2},
@@ -19,6 +21,8 @@ class MatchService {
   ];
 
   static const List<Map<String, dynamic>> _buyers = [
+    // Added perfect match for Farmer (Bihar/Maize/4000kg)
+    {'id': 'b0', 'name': 'AgriSeva Direct', 'state': 'Bihar', 'phone': '9876502000', 'crop': 'Maize', 'qty': 4000, 'rating': 5.0},
     {'id': 'b1', 'name': 'Fresh Mart India', 'state': 'Maharashtra', 'phone': '9876502001', 'crop': 'Tomato', 'qty': 500, 'rating': 4.7},
     {'id': 'b2', 'name': 'Punjab Grain Co.', 'state': 'Punjab', 'phone': '9876502002', 'crop': 'Wheat', 'qty': 3000, 'rating': 4.9},
     {'id': 'b3', 'name': 'Green Grocers', 'state': 'Delhi', 'phone': '9876502003', 'crop': 'Onion', 'qty': 2000, 'rating': 4.5},

@@ -473,8 +473,36 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen>
   }
 
   Widget _buildVendorCard(_VendorCard card, int index) {
-    return GestureDetector(
-      onTap: () => _showFeatureSheet(card),
+    return InkWell(
+      onTap: () {
+        switch (card.id) {
+          case 'produce':
+            Navigator.pushNamed(context, '/market-prices');
+            break;
+          case 'farmers':
+            Navigator.pushNamed(context, '/farmer-profile');
+            break;
+          case 'quality':
+            Navigator.pushNamed(context, '/quality-check');
+            break;
+          case 'bulk':
+            Navigator.pushNamed(context, '/market-prices');
+            break;
+          case 'request':
+            Navigator.pushNamed(context, '/upload-produce');
+            break;
+          case 'track':
+            Navigator.pushNamed(context, '/logistics');
+            break;
+          case 'impact':
+            Navigator.pushNamed(context, '/community-impact');
+            break;
+          default:
+            _showFeatureSheet(card);
+            break;
+        }
+      },
+      borderRadius: BorderRadius.circular(22),
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0.0, end: 1.0),
         duration: Duration(milliseconds: 400 + index * 80),
@@ -922,11 +950,11 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen>
 
   Widget _buildBottomNav() {
     final items = [
-      (Icons.home_rounded, 'Home'),
-      (Icons.inventory_2_rounded, 'Produce'),
-      (Icons.add_circle_rounded, 'Request'),
-      (Icons.gps_fixed_rounded, 'Track'),
-      (Icons.person_rounded, 'Profile'),
+      (Icons.home_rounded, _t('home')),
+      (Icons.inventory_2_rounded, _t('nav_produce')),
+      (Icons.add_circle_rounded, _t('nav_request')),
+      (Icons.gps_fixed_rounded, _t('nav_track')),
+      (Icons.person_rounded, _t('profile')),
     ];
     return Container(
       decoration: BoxDecoration(
@@ -943,7 +971,27 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen>
               final isSelected = i == _selectedIndex;
               final isCenter = i == 2;
               return GestureDetector(
-                onTap: () => setState(() => _selectedIndex = i),
+                onTap: () {
+                  setState(() => _selectedIndex = i);
+                  switch (i) {
+                    case 0:
+                      Navigator.of(context).popUntil(
+                          (route) => route.settings.name == '/vendor-dashboard' || route.isFirst);
+                      break;
+                    case 1:
+                      Navigator.pushNamed(context, '/market-prices');
+                      break;
+                    case 2:
+                      Navigator.pushNamed(context, '/upload-produce');
+                      break;
+                    case 3:
+                      Navigator.pushNamed(context, '/logistics');
+                      break;
+                    case 4:
+                      Navigator.pushNamed(context, '/profile');
+                      break;
+                  }
+                },
                 child: isCenter
                     ? Container(
                         padding: const EdgeInsets.all(14),

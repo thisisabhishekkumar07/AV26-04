@@ -34,6 +34,7 @@ class MatchResult {
   });
 
   static String labelFor(int score) {
+    if (score >= 95) return 'Perfect Match';
     if (score >= 80) return 'Excellent';
     if (score >= 60) return 'Good';
     if (score >= 40) return 'Fair';

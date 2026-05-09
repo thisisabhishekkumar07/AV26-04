@@ -34,8 +34,8 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen>
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
     _matches = MatchService.getMatchesForFarmer(
       farmerState: 'Bihar',
-      farmerCrop: 'Wheat',
-      farmerQtyKg: 2000,
+      farmerCrop: 'Maize',
+      farmerQtyKg: 4000,
     );
     _loadUserData();
     WidgetsBinding.instance.addPostFrameCallback((_) => _scheduleMatchPopup());
@@ -67,10 +67,10 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen>
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('🎉', style: TextStyle(fontSize: 44)),
+            const Text('🤖', style: TextStyle(fontSize: 44)),
             const SizedBox(height: 12),
-            Text(_t('new_match'),
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF1A2B22))),
+            const Text('AI Match Agent',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF1A2B22))),
             const SizedBox(height: 8),
             Text('$count ${_t('excellent_matches')}',
                 textAlign: TextAlign.center,
