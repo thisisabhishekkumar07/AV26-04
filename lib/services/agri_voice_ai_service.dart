@@ -4,15 +4,16 @@ class AgriVoiceAIService {
       case 'QUALITY_INTENT':
         return _generateQualityAdvisory(data);
       case 'GENERAL_INTENT':
-        return _generateGeneralAdvisory(data);
+        return _generateGeneralAdvisory();
       default:
         return 'I can help with crop care, market prices, transport, subsidies, and more. What would you like to know?';
     }
   }
 
   String _generateQualityAdvisory(Map<String, dynamic> data) {
-    String crop = data['crop'] ?? 'your crop';
-    return 'For $crop with spots on leaves, please upload a photo for accurate diagnosis. In the meantime:\n\n'
+    final crop = data['crop'];
+    final label = crop != null ? 'For $crop leaves with spots' : 'For your crop with leaf spots';
+    return '$label, please upload a photo for accurate diagnosis. In the meantime:\n\n'
         '• Remove affected leaves to prevent spread\n'
         '• Avoid overwatering\n'
         '• Ensure good air circulation\n'
@@ -20,7 +21,7 @@ class AgriVoiceAIService {
         'Upload a crop photo for better guidance.';
   }
 
-  String _generateGeneralAdvisory(Map<String, dynamic> data) {
+  String _generateGeneralAdvisory() {
     return 'Here\'s today\'s farming advice:\n\n'
         '• Check market prices before selling\n'
         '• Keep crops healthy with proper irrigation\n'

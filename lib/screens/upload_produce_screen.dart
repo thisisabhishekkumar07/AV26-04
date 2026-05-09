@@ -4,6 +4,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../models/farmer_produce_request.dart';
+import '../models/farmer_crop_listing.dart';
+import '../services/logistics_match_service.dart';
+import '../services/farmer_crop_storage_service.dart';
 import 'agent_processing_screen.dart';
 
 class UploadProduceScreen extends StatefulWidget {
@@ -21,7 +24,7 @@ class _UploadProduceScreenState extends State<UploadProduceScreen>
   // ── State ──
   int _step = 0; // 0=crop, 1=qty, 2=price, 3=date, 4=photo, 5=review
   String? _selectedCrop;
-  int _qty = 100; // kg
+  double _qty = 100.0; // kg
   int _price = 20; // ₹/kg
   DateTime? _harvestDate;
   final List<XFile> _images = [];
@@ -126,21 +129,60 @@ class _UploadProduceScreenState extends State<UploadProduceScreen>
       return;
     }
 
-    final request = FarmerProduceRequest(
+    final now = DateTime.now();
+    final harvestDate = _harvestDate ?? now;
+    final parsedQty = _qty > 0 ? _qty : 100.0;
+
+    final listing = FarmerCropListing(
+      id: 'listing_${now.millisecondsSinceEpoch}',
       farmerName: 'Rajesh Kumar',
-      crop: _selectedCrop ?? 'Tomato',
-      quantity: _qty,
+      crop: _selectedCrop!,
+      quantityKg: parsedQty,
       location: 'Rampur, Uttar Pradesh',
-      harvestDate: _harvestDate ?? DateTime.now(),
+      expectedPricePerKg: _price.toDouble(),
+      qualityGrade: 'Grade A',
+      harvestDate: harvestDate,
+      needsTransport: false,
+      status: 'open',
+      createdAt: now,
+    );
+
+    final request = FarmerProduceRequest(
+      farmerName: listing.farmerName,
+      crop: listing.crop,
+      quantity: listing.quantityKg.toInt(),
+      location: listing.location,
+      harvestDate: harvestDate,
       imagePath: _images.isNotEmpty ? _images.first.path : null,
     );
 
-    if (!mounted) return;
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => AgentProcessingScreen(request: request),
-      ),
-    );
+    setState(() => _isLoading = true);
+    try {
+      await FarmerCropStorageService.saveCropListing(listing);
+      await LogisticsMatchService.saveTransportRequest(
+        farmerName: request.farmerName,
+        location: request.location,
+        crop: request.crop,
+        quantityKg: request.quantity.toDouble(),
+        createdAt: request.harvestDate,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: const Text('✅ Crop saved and available for AI selling assistant.'),
+        backgroundColor: const Color(0xFF1A5C36),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ));
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => AgentProcessingScreen(request: request),
+        ),
+      );
+    } catch (_) {
+      _snack('Something went wrong while saving your request.');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   // ══════════════════════════════════════════════════════════════════
@@ -345,56 +387,75 @@ class _UploadProduceScreenState extends State<UploadProduceScreen>
     );
   }
 
-  // ── STEP 1: Quantity (+/- buttons) ──
+  // ── STEP 1: Quantity (premium controls) ──
   Widget _stepQty() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('⚖️', style: TextStyle(fontSize: 56)),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Text('⚖️', style: TextStyle(fontSize: 50)),
           const SizedBox(height: 16),
-          const Text('How many kilograms?',
-              style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF1A2B22))),
+          const Text(
+            'How much produce are you uploading?',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF1A2B22),
+            ),
+          ),
           const SizedBox(height: 28),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            _roundBtn(Icons.remove, () {
-              if (_qty > 10) setState(() => _qty -= 10);
-            }),
-            const SizedBox(width: 24),
-            Container(
-              width: 140,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0xFF1A5C36), width: 2),
-              ),
-              child: Column(children: [
-                Text('$_qty',
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 28),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.06),
+                  blurRadius: 18,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                Text('${_qty.toStringAsFixed(0)} kg',
                     style: const TextStyle(
-                        fontSize: 42,
+                        fontSize: 44,
                         fontWeight: FontWeight.w900,
                         color: Color(0xFF1A5C36))),
-                const Text('kg',
-                    style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF5A7A68))),
-              ]),
+                const SizedBox(height: 12),
+                const Text('Quantity saved internally as a decimal',
+                    style: TextStyle(fontSize: 14, color: Color(0xFF5A7A68))),
+                const SizedBox(height: 26),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _roundBtn(Icons.remove, () {
+                      if (_qty > 10) {
+                        setState(() => _qty -= 10);
+                      }
+                    }),
+                    _roundBtn(Icons.add, () => setState(() => _qty += 10)),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final value in [50, 100, 250, 500, 1000])
+                      _chipBtn('$value kg', () {
+                        setState(() => _qty = value.toDouble());
+                      }, _qty == value),
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(width: 24),
-            _roundBtn(Icons.add, () => setState(() => _qty += 10)),
-          ]),
-          const SizedBox(height: 20),
-          // Quick select
-          Wrap(spacing: 10, runSpacing: 8, children: [
-            for (final v in [50, 100, 250, 500, 1000])
-              _chipBtn('$v kg', () => setState(() => _qty = v), _qty == v),
-          ]),
-        ]),
+          ),
+        ],
       ),
     );
   }
@@ -681,7 +742,7 @@ class _UploadProduceScreenState extends State<UploadProduceScreen>
                     height: 24,
                     child: CircularProgressIndicator(
                         color: Colors.white, strokeWidth: 2.5))
-                : const Text('Run AI Agents',
+                : const Text('Save & Run AI Agents',
                     style:
                         TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           ),

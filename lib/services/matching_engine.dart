@@ -40,7 +40,11 @@ class MatchingEngine {
   static final Random _random = Random();
 
   /// Simulates finding the best buyers for a farmer's produce.
-  /// Ranks them based on offered price and distance.
+  /// Ranks them based on: crop match, quantity compatibility, price competitiveness,
+  /// and distance/logistics convenience.
+  ///
+  /// These matches are generated from mock buyer data only.
+  /// They are not based on persisted logistics bookings or saved requests.
   static Future<List<ProduceMatch>> findOptimalBuyers({
     required String crop,
     required double quantityAvailableKg,

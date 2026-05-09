@@ -1,7 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import '../models/match_result.dart';
-import '../services/match_service.dart';
+import '../models/logistics_match.dart';
+import '../services/logistics_match_service.dart';
 import '../services/auth_service.dart';
 import '../services/language_service.dart';
 import '../services/notification_service.dart';
@@ -19,7 +19,8 @@ class _LogisticsDashboardScreenState extends State<LogisticsDashboardScreen>
   late final Animation<double> _fade;
   int _selectedIndex = 0;
   int _matchTab = 0;
-  late final Map<String, List<MatchResult>> _matches;
+  Map<String, List<LogisticsMatch>> _matches = {'farmers': [], 'buyers': []};
+  bool _isLoadingMatches = true;
   int _unreadCount = 0;
   String _userName = 'Provider';
 
@@ -38,19 +39,36 @@ class _LogisticsDashboardScreenState extends State<LogisticsDashboardScreen>
         vsync: this, duration: const Duration(milliseconds: 700))
       ..forward();
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
-    _matches = MatchService.getMatchesForLogistics(
-      logState: 'Bihar',
-      logCapacityTons: 5.0,
-      logPricePerKm: 15.0,
-    );
+    _loadMatches();
     _loadUserData();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _scheduleMatchPopup());
   }
 
   Future<void> _loadUserData() async {
     final name = await AuthService.getSavedName();
     final count = await NotificationService.unreadCount();
     if (mounted) setState(() { _userName = name; _unreadCount = count; });
+  }
+
+  Future<void> _loadMatches() async {
+    if (!mounted) return;
+    setState(() => _isLoadingMatches = true);
+    final farmers = await LogisticsMatchService.fetchFarmerMatches(
+      providerState: 'Bihar',
+      providerCapacityTons: 5.0,
+    );
+    final buyers = await LogisticsMatchService.fetchBuyerMatches(
+      providerState: 'Bihar',
+      providerCapacityTons: 5.0,
+    );
+    if (!mounted) return;
+    setState(() {
+      _matches = {
+        'farmers': farmers,
+        'buyers': buyers,
+      };
+      _isLoadingMatches = false;
+    });
+    _scheduleMatchPopup();
   }
 
   Future<void> _scheduleMatchPopup() async {
@@ -370,18 +388,35 @@ class _LogisticsDashboardScreenState extends State<LogisticsDashboardScreen>
                 style: TextStyle(
                   fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF0D3D6B),
                 )),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1E6FA8).withOpacity(0.12),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                '${currentList.length} found',
-                style: const TextStyle(
-                  color: Color(0xFF1E6FA8), fontSize: 12, fontWeight: FontWeight.w700,
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1E6FA8).withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '${currentList.length} found',
+                    style: const TextStyle(
+                      color: Color(0xFF1E6FA8), fontSize: 12, fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: _loadMatches,
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 8)],
+                    ),
+                    child: const Icon(Icons.refresh_rounded, size: 18, color: Color(0xFF1E6FA8)),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -404,11 +439,15 @@ class _LogisticsDashboardScreenState extends State<LogisticsDashboardScreen>
           ),
         ),
         const SizedBox(height: 14),
-        if (topMatches.isEmpty)
+        if (_isLoadingMatches)
+          const Center(child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 32),
+            child: CircularProgressIndicator(color: Color(0xFF1E6FA8)),
+          ))
+        else if (topMatches.isEmpty)
           _buildEmptyMatches()
         else
-          ...topMatches.asMap().entries.map((entry) =>
-              _buildMatchCard(entry.value, entry.key)),
+          ...topMatches.asMap().entries.map((entry) => _buildMatchCard(entry.value, entry.key)),
       ],
     );
   }
@@ -439,15 +478,15 @@ class _LogisticsDashboardScreenState extends State<LogisticsDashboardScreen>
     );
   }
 
-  Widget _buildMatchCard(MatchResult match, int index) {
+  Widget _buildMatchCard(LogisticsMatch match, int index) {
     final scoreColor = match.score >= 80
         ? const Color(0xFF1A5C36)
         : match.score >= 60
             ? const Color(0xFFE87C2A)
             : Colors.redAccent;
 
-    final roleIcon = match.role == 'farmer' ? '🌾' : '🛒';
-    final roleColor = match.role == 'farmer' ? const Color(0xFF1A5C36) : const Color(0xFFE87C2A);
+    final roleIcon = match.roleType == 'farmer' ? '🌾' : '🛒';
+    final roleColor = match.roleType == 'farmer' ? const Color(0xFF1A5C36) : const Color(0xFFE87C2A);
 
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.0, end: 1.0),
@@ -495,7 +534,7 @@ class _LogisticsDashboardScreenState extends State<LogisticsDashboardScreen>
                               color: scoreColor.withOpacity(0.12),
                               borderRadius: BorderRadius.circular(20),
                             ),
-                            child: Text(match.scoreLabel,
+                            child: Text(match.ratingLabel,
                                 style: TextStyle(
                                   fontSize: 11, fontWeight: FontWeight.w700, color: scoreColor,
                                 )),
@@ -503,8 +542,11 @@ class _LogisticsDashboardScreenState extends State<LogisticsDashboardScreen>
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text('${match.state} • ${match.detail}',
+                      Text('${match.location} • ${match.requirementText}',
                           style: TextStyle(fontSize: 12, color: Colors.grey[500], fontWeight: FontWeight.w500)),
+                      const SizedBox(height: 6),
+                      Text(match.matchReason,
+                          style: const TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.w500)),
                     ],
                   ),
                 ),
@@ -536,7 +578,7 @@ class _LogisticsDashboardScreenState extends State<LogisticsDashboardScreen>
                     color: const Color(0xFFF0F7FF),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Text(match.tag,
+                  child: Text(match.crop,
                       style: const TextStyle(
                         fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF1E6FA8),
                       )),
@@ -711,8 +753,8 @@ class _LogisticsDashboardScreenState extends State<LogisticsDashboardScreen>
     );
   }
 
-  void _showContactSheet(MatchResult match) {
-    final roleEmoji = match.role == 'farmer' ? '🌾' : '🛒';
+  void _showContactSheet(LogisticsMatch match) {
+    final roleEmoji = match.roleType == 'farmer' ? '🌾' : '🛒';
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -730,7 +772,7 @@ class _LogisticsDashboardScreenState extends State<LogisticsDashboardScreen>
             Text('$roleEmoji ${match.name}',
                 style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF0D3D6B))),
             const SizedBox(height: 6),
-            Text(match.detail, style: TextStyle(fontSize: 14, color: Colors.grey[500])),
+            Text(match.requirementText, style: TextStyle(fontSize: 14, color: Colors.grey[500])),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -738,7 +780,7 @@ class _LogisticsDashboardScreenState extends State<LogisticsDashboardScreen>
                 color: const Color(0xFFF0F7FF),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Text('Match Score: ${match.score}/100 • ${match.scoreLabel}',
+              child: Text('Match Score: ${match.score}/100 • ${match.ratingLabel}',
                   style: const TextStyle(color: Color(0xFF1E6FA8), fontWeight: FontWeight.w700)),
             ),
             const SizedBox(height: 22),
@@ -795,39 +837,5 @@ class _LogisticsDashboardScreenState extends State<LogisticsDashboardScreen>
       ),
     );
   }
-
-  void _showLogoutSheet() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (_) => Container(
-        padding: const EdgeInsets.all(28),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(4))),
-            const SizedBox(height: 22),
-            const Text('Profile & Settings',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF0D3D6B))),
-            const SizedBox(height: 22),
-            ListTile(
-              leading: const Icon(Icons.logout_rounded, color: Colors.redAccent),
-              title: const Text('Logout', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.redAccent)),
-              onTap: () async {
-                await AuthService.clearSession();
-                if (mounted) {
-                  Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
-                }
-              },
-            ),
-            const SizedBox(height: 12),
-          ],
-        ),
-      ),
-    );
-  }
 }
+

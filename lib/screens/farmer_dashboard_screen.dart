@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'voice_assistant_screen.dart';
 import '../models/match_result.dart';
 import '../services/match_service.dart';
 import '../services/auth_service.dart';
@@ -497,11 +498,15 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen>
           case 'logistics':
             Navigator.pushNamed(context, '/logistics');
             break;
-          case 'community':
+              case 'community':
             Navigator.pushNamed(context, '/community-impact');
             break;
           case 'voice-assistant':
-            Navigator.pushNamed(context, '/voice-assistant');
+            print('Voice AI Assistant card tapped');
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const VoiceAssistantScreen()),
+            );
             break;
           default:
             break;
@@ -554,16 +559,22 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen>
                       child: Icon(card.icon, color: Colors.white, size: 24),
                     ),
                     const Spacer(),
-                    Text(card.label,
-                        style: const TextStyle(
-                          color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800,
-                        )),
+                    Flexible(
+                      child: Text(card.label,
+                          style: const TextStyle(
+                            color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800,
+                          )),
+                    ),
                     const SizedBox(height: 4),
-                    Text(card.sublabel,
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.70),
-                          fontSize: 12, fontWeight: FontWeight.w500,
-                        )),
+                    Flexible(
+                      child: Text(card.sublabel,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.70),
+                            fontSize: 11, fontWeight: FontWeight.w500,
+                          )),
+                    ),
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

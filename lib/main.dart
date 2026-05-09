@@ -7,6 +7,7 @@ import 'screens/farmer_onboarding_screen.dart';
 import 'screens/vendor_onboarding_screen.dart';
 import 'screens/logistics_onboarding_screen.dart';
 import 'screens/farmer_dashboard_screen.dart';
+import 'screens/voice_assistant_screen.dart';
 import 'screens/vendor_dashboard_screen.dart';
 import 'screens/logistics_dashboard_screen.dart';
 import 'screens/upload_produce_screen.dart';
@@ -85,6 +86,7 @@ class AgriConnectApp extends StatelessWidget {
           '/market-prices': (context) => const MarketPricesScreen(),
           '/micro-coop': (context) => const MicroCoopScreen(),
           '/subsidy': (context) => const SubsidyScreen(),
+          '/voice-assistant': (context) => const VoiceAssistantScreen(),
           '/logistics': (context) => const LogisticsScreen(),
           '/community-impact': (context) => const CommunityImpactScreen(),
           '/farmer-profile': (context) => const FarmerProfileScreen(),
