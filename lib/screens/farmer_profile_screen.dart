@@ -188,13 +188,21 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> with SingleTi
                           _buildProfileField('⭐', 'Rating', '4.8 / 5.0'),
                           const SizedBox(height: 28),
                           const Text(
-                            'Account Settings',
+                            'Business Management',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
                               color: Color(0xFF1A2B22),
                             ),
                           ),
+                          const SizedBox(height: 12),
+                          _buildActionTile('�', 'My Sell Requests', 'Track requests sent to vendors', () {
+                            Navigator.pushNamed(context, '/farmer-my-requests');
+                          }),
+                          const SizedBox(height: 10),
+                          _buildActionTile('�📥', 'Incoming Purchase Requests', 'Manage buyer requests', () {
+                            Navigator.pushNamed(context, '/farmer-purchase-requests');
+                          }),
                           const SizedBox(height: 12),
                           _buildSettingsTile('🔔', 'Notifications', 'Enabled'),
                           const SizedBox(height: 10),
@@ -317,6 +325,39 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> with SingleTi
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildActionTile(String icon, String title, String subtitle, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey[200]!),
+        ),
+        child: Row(
+          children: [
+            Text(icon, style: const TextStyle(fontSize: 18)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                  Text(
+                    subtitle,
+                    style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+          ],
+        ),
       ),
     );
   }

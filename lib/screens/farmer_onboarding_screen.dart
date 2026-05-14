@@ -81,6 +81,7 @@ class _FarmerOnboardingScreenState extends State<FarmerOnboardingScreen>
   }
 
   void _handleContinue() async {
+    _nameCtrl.text = _nameCtrl.text.trim();
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _loading = true);
     await Future.delayed(const Duration(milliseconds: 900));
@@ -133,7 +134,17 @@ class _FarmerOnboardingScreenState extends State<FarmerOnboardingScreen>
                                   label: _t('farmer_name'),
                                   hint: _t('enter_name'),
                                   icon: Icons.person_outline_rounded,
-                                  validator: (v) => v!.isEmpty ? _t('required') : null,
+                                  keyboardType: TextInputType.name,
+                                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z ]')), LengthLimitingTextInputFormatter(30)],
+                                  maxLength: 30,
+                                  validator: (v) {
+                                    if (v == null || v.isEmpty) return _t('required');
+                                    final cleaned = v.trim();
+                                    if (cleaned.isEmpty) return 'Please enter a valid name using letters only.';
+                                    final isValid = RegExp(r'^[A-Za-z ]{2,30}$').hasMatch(cleaned) && cleaned.replaceAll(' ', '').length >= 2;
+                                    if (!isValid) return 'Please enter a valid name using letters only.';
+                                    return null;
+                                  },
                                 ),
                                 const SizedBox(height: 16),
                                 _buildField(

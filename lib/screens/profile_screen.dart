@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../services/language_service.dart';
+import 'sell_requests_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -126,6 +127,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 16),
                     _languageCard(),
                     const SizedBox(height: 16),
+                    if (_role == 'farmer' || _role == 'vendor') _sellRequestsCard(),
+                    const SizedBox(height: 16),
+                    if (_role == 'vendor') _purchaseRequestsCard(),
+                    const SizedBox(height: 16),
                     _logoutCard(),
                     const SizedBox(height: 32),
                   ]),
@@ -218,6 +223,60 @@ class _ProfileScreenState extends State<ProfileScreen> {
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.redAccent)),
           const Spacer(),
           const Icon(Icons.chevron_right_rounded, color: Colors.redAccent),
+        ]),
+      ),
+    );
+  }
+
+  Widget _sellRequestsCard() {
+    final isFarmer = _role == 'farmer';
+    return GestureDetector(
+      onTap: () => Navigator.push(context, MaterialPageRoute(
+        builder: (_) => SellRequestsScreen(isFarmer: isFarmer))),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 12, offset: const Offset(0, 4))],
+        ),
+        child: Row(children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: _roleColor.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
+            child: Icon(isFarmer ? Icons.sell_rounded : Icons.inventory_rounded, color: _roleColor, size: 22),
+          ),
+          const SizedBox(width: 14),
+          Text(isFarmer ? 'My Sell Requests' : 'Incoming Sell Requests',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _roleColor)),
+          const Spacer(),
+          Icon(Icons.chevron_right_rounded, color: _roleColor),
+        ]),
+      ),
+    );
+  }
+
+  Widget _purchaseRequestsCard() {
+    return GestureDetector(
+      onTap: () => Navigator.pushNamed(context, '/buyer-purchase-requests'),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 12, offset: const Offset(0, 4))],
+        ),
+        child: Row(children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: _roleColor.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
+            child: const Icon(Icons.shopping_cart_rounded, color: Color(0xFFE87C2A), size: 22),
+          ),
+          const SizedBox(width: 14),
+          const Text('My Purchase Requests',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFFE87C2A))),
+          const Spacer(),
+          const Icon(Icons.chevron_right_rounded, color: Color(0xFFE87C2A)),
         ]),
       ),
     );

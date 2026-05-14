@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'screens/splash_screen.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'firebase_options.dart';
 import 'screens/language_selection_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/google_auth_screen.dart';
 import 'screens/role_selection_screen.dart';
 import 'screens/farmer_onboarding_screen.dart';
 import 'screens/vendor_onboarding_screen.dart';
@@ -22,14 +26,27 @@ import 'screens/community_impact_screen.dart';
 import 'screens/farmer_profile_screen.dart';
 import 'screens/notification_center_screen.dart';
 import 'screens/profile_screen.dart';
+import 'screens/vendor_sell_requests_screen.dart';
+import 'screens/farmer_my_requests_screen.dart';
+import 'screens/ai_buy_hub_screen.dart';
+import 'screens/farmer_purchase_requests_screen.dart';
+import 'screens/buyer_purchase_requests_screen.dart';
 import 'models/farmer_produce_request.dart';
 import 'models/agent_result.dart';
 import 'services/auth_service.dart';
 import 'services/language_service.dart';
+import 'services/firebase_demo_initializer.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await LanguageService.load();
+
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  // Initialize demo data for testing
+  await FirebaseDemoInitializer.initializeDemoData();
+
   runApp(const AgriConnectApp());
 }
 
@@ -53,6 +70,7 @@ class AgriConnectApp extends StatelessWidget {
           '/': (context) => const _SessionRouter(),
           '/splash': (context) => const SplashScreen(),
           '/language': (context) => const LanguageSelectionScreen(),
+          '/google-auth': (context) => const GoogleAuthScreen(),
           '/login': (context) => const LoginScreen(),
           '/role-selection': (context) => const RoleSelectionScreen(),
 
@@ -94,6 +112,13 @@ class AgriConnectApp extends StatelessWidget {
           // Shared screens
           '/notifications': (context) => const NotificationCenterScreen(),
           '/profile': (context) => const ProfileScreen(),
+          
+          // Sell Request Management
+          '/vendor-sell-requests': (context) => const VendorSellRequestsScreen(),
+          '/farmer-my-requests': (context) => const FarmerMyRequestsScreen(),
+          '/ai-buy-hub': (context) => const AiBuyHubScreen(),
+          '/farmer-purchase-requests': (context) => const FarmerPurchaseRequestsScreen(),
+          '/buyer-purchase-requests': (context) => const BuyerPurchaseRequestsScreen(),
         },
         initialRoute: '/',
       ),
@@ -118,12 +143,34 @@ class _SessionRouterState extends State<_SessionRouter> {
   Future<void> _checkSession() async {
     // Wait for the beautiful splash animation to finish (3.9s)
     await Future.delayed(const Duration(milliseconds: 3900));
-    final role = await AuthService.getSavedRole();
-    if (!mounted) return;
-    if (role != null) {
-      Navigator.of(context).pushReplacementNamed(AuthService.dashboardRoute(role));
+    
+    // Check Firebase Auth first (Google Sign-In)
+    final User? firebaseUser = FirebaseAuth.instance.currentUser;
+    if (firebaseUser != null) {
+      // User is logged in via Firebase
+      final role = await AuthService.getSavedRole();
+      if (!mounted) return;
+      if (role != null) {
+        Navigator.of(context).pushReplacementNamed(AuthService.dashboardRoute(role));
+      } else {
+        // Firebase user but no role saved yet - go to role selection
+        Navigator.of(context).pushReplacementNamed('/role-selection', arguments: {
+          'name': firebaseUser.displayName ?? 'User',
+          'email': firebaseUser.email,
+          'uid': firebaseUser.uid,
+          'isGoogleAuth': true,
+        });
+      }
     } else {
-      Navigator.of(context).pushReplacementNamed('/language');
+      // Not logged in via Firebase, check SharedPreferences (Phone OTP)
+      final role = await AuthService.getSavedRole();
+      if (!mounted) return;
+      if (role != null) {
+        Navigator.of(context).pushReplacementNamed(AuthService.dashboardRoute(role));
+      } else {
+        // No existing session - show Google Auth or Phone OTP choice
+        Navigator.of(context).pushReplacementNamed('/google-auth');
+      }
     }
   }
 

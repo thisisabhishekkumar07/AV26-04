@@ -5,6 +5,7 @@ import '../services/match_service.dart';
 import '../services/auth_service.dart';
 import '../services/language_service.dart';
 import '../services/notification_service.dart';
+import 'ai_buy_hub_screen.dart';
 
 class VendorDashboardScreen extends StatefulWidget {
   const VendorDashboardScreen({super.key});
@@ -153,6 +154,22 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen>
       sublabel: 'Post buying needs',
       gradient: [Color(0xFF00695C), Color(0xFF26A69A)],
       badge: 'Fast Match',
+    ),
+    _VendorCard(
+      id: 'sell-requests',
+      icon: Icons.assignment_turned_in_rounded,
+      label: 'Sell Requests',
+      sublabel: 'Approve farmer requests',
+      gradient: [Color(0xFF1A5C36), Color(0xFF6A1B9A)],
+      badge: 'Pending',
+    ),
+    _VendorCard(
+      id: 'ai-buy-hub',
+      icon: Icons.shopping_cart_rounded,
+      label: 'AI Buy Hub',
+      sublabel: 'Find best farmers & negotiate smart prices',
+      gradient: [Color(0xFF1A5C36), Color(0xFF6A1B9A)],
+      badge: 'Firebase Powered',
     ),
     _VendorCard(
       id: 'track',
@@ -490,6 +507,15 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen>
             break;
           case 'request':
             Navigator.pushNamed(context, '/upload-produce');
+            break;
+          case 'sell-requests':
+            Navigator.pushNamed(context, '/vendor-sell-requests');
+            break;
+          case 'ai-buy-hub':
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AiBuyHubScreen()),
+            );
             break;
           case 'track':
             Navigator.pushNamed(context, '/logistics');

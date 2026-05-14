@@ -544,7 +544,6 @@ class _MicroCoopGroupDetailScreenState extends State<MicroCoopGroupDetailScreen>
                   children: [
                     const Icon(Icons.star, size: 12, color: Colors.orange),
                     Text(' ${labor.rating}', style: TextStyle(fontSize: 12, color: Colors.grey[600])),
-
                   ],
                 ),
               ],

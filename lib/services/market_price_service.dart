@@ -52,10 +52,10 @@ class MarketPrice {
       commodity: _toStringValue(json['commodity']),
       variety: _toStringValue(json['variety']),
       grade: _toStringValue(json['grade']),
-      arrivalDate: _toStringValue(json['arrivalDate']),
-      minPrice: _toDoubleValue(json['minPrice']),
-      maxPrice: _toDoubleValue(json['maxPrice']),
-      modalPrice: _toDoubleValue(json['modalPrice']),
+      arrivalDate: _toStringValue(json['arrivalDate'] ?? json['arrival_date']),
+      minPrice: _toDoubleValue(json['minPrice'] ?? json['min_price']),
+      maxPrice: _toDoubleValue(json['maxPrice'] ?? json['max_price']),
+      modalPrice: _toDoubleValue(json['modalPrice'] ?? json['modal_price']),
     );
   }
 }
@@ -67,30 +67,47 @@ class MarketPriceService {
     String commodity = "Tomato",
     String state = "Uttar Pradesh",
   }) async {
-    final uri = Uri.parse("$baseUrl/api/market-prices").replace(
+    final uri = Uri.parse('$baseUrl/api/market-prices').replace(
       queryParameters: {
-        "commodity": commodity,
-        "state": state,
-        "limit": "20",
+        'commodity': commodity,
+        'state': state,
+        'limit': '20',
       },
     );
 
-    final response = await http.get(uri);
+    print('Market API URL: $uri');
+
+    final response = await http
+        .get(uri, headers: {'Accept': 'application/json'})
+        .timeout(const Duration(seconds: 25));
+
+    print('Market API status: ${response.statusCode}');
+    print('Market API body: ${response.body.substring(0, response.body.length < 200 ? response.body.length : 200)}');
 
     if (response.statusCode != 200) {
-      throw Exception("Failed to fetch market prices: ${response.statusCode}");
+      throw Exception('Failed to fetch market prices: ${response.statusCode}');
     }
 
     final decoded = jsonDecode(response.body);
+    List records = [];
 
-    if (decoded['success'] != true) {
-      throw Exception(decoded['message'] ?? "API returned failure");
+    if (decoded is Map<String, dynamic>) {
+      if (decoded.containsKey('success') && decoded['success'] != true) {
+        throw Exception(decoded['message'] ?? 'API returned failure');
+      }
+      final data = decoded['data'] ?? decoded['prices'];
+      if (data is List) {
+        records = data;
+      }
+    } else if (decoded is List) {
+      records = decoded;
     }
 
-    final List records = decoded['data'] ?? [];
-
     return records.map((item) {
-      return MarketPrice.fromJson(Map<String, dynamic>.from(item));
+      if (item is Map<String, dynamic>) {
+        return MarketPrice.fromJson(item);
+      }
+      return MarketPrice.fromJson(Map<String, dynamic>.from(item as Map));
     }).toList();
   }
 }

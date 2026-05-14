@@ -21,7 +21,6 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   bool _loading = false;
   bool _stayLoggedIn = false;
   String _errorMsg = '';
-  late String _demoOtp;
 
   late final AnimationController _animCtrl;
   late final Animation<double> _fadeIn;
@@ -32,7 +31,6 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   @override
   void initState() {
     super.initState();
-    _demoOtp = _generateOtp();
     _animCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..forward();
     _fadeIn  = CurvedAnimation(parent: _animCtrl, curve: Curves.easeOut);
     _slideIn = Tween<Offset>(begin: const Offset(0, 0.12), end: Offset.zero)
@@ -43,11 +41,6 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   void dispose() {
     _animCtrl.dispose(); _phoneCtrl.dispose(); _otpCtrl.dispose(); _nameCtrl.dispose();
     super.dispose();
-  }
-
-  String _generateOtp() {
-    final rng = Random();
-    return (100000 + rng.nextInt(900000)).toString();
   }
 
   void _sendOtp() async {
@@ -206,13 +199,6 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
         onTap: _loading ? null : _sendOtp,
         loading: _loading,
       ),
-      const SizedBox(height: 12),
-      Center(child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(color: const Color(0xFFF0FFF4), borderRadius: BorderRadius.circular(10)),
-        child: Text('${_t('demo_otp')}: $_demoOtp',
-            style: const TextStyle(fontSize: 12, color: Color(0xFF1A5C36), fontWeight: FontWeight.w600)),
-      )),
     ]);
   }
 
@@ -224,7 +210,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       const SizedBox(height: 8),
       Align(alignment: Alignment.centerRight,
           child: TextButton(
-            onPressed: () => setState(() { _step = 0; _otpCtrl.clear(); _errorMsg = ''; _demoOtp = _generateOtp(); }),
+            onPressed: () => setState(() { _step = 0; _otpCtrl.clear(); _errorMsg = ''; }),
             child: Text(_t('change_number'), style: const TextStyle(color: Color(0xFF1A5C36), fontWeight: FontWeight.w600)),
           )),
       const SizedBox(height: 8),
@@ -233,13 +219,6 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
         onTap: _loading ? null : _verifyOtp,
         loading: _loading,
       ),
-      const SizedBox(height: 12),
-      Center(child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(color: const Color(0xFFF0FFF4), borderRadius: BorderRadius.circular(10)),
-        child: Text('${_t('demo_otp')}: $_demoOtp',
-            style: const TextStyle(fontSize: 12, color: Color(0xFF1A5C36), fontWeight: FontWeight.w600)),
-      )),
     ]);
   }
 
@@ -254,6 +233,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
         ),
         child: TextField(
           controller: _nameCtrl,
+          keyboardType: TextInputType.name,
+          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r"[a-zA-Z0-9 .'-]"))],
           textCapitalization: TextCapitalization.words,
           autofocus: true,
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF0E3320)),

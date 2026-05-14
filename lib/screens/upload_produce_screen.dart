@@ -7,6 +7,7 @@ import '../models/farmer_produce_request.dart';
 import '../models/farmer_crop_listing.dart';
 import '../services/logistics_match_service.dart';
 import '../services/farmer_crop_storage_service.dart';
+import '../services/firestore_crop_service.dart';
 import 'agent_processing_screen.dart';
 
 class UploadProduceScreen extends StatefulWidget {
@@ -158,7 +159,20 @@ class _UploadProduceScreenState extends State<UploadProduceScreen>
 
     setState(() => _isLoading = true);
     try {
+      // Save to SharedPreferences (existing)
       await FarmerCropStorageService.saveCropListing(listing);
+
+      // Save to Firestore (new)
+      await FirestoreCropService().saveCropToFirestore(
+        cropName: listing.crop,
+        quantityKg: listing.quantityKg,
+        location: listing.location,
+        expectedPricePerKg: listing.expectedPricePerKg,
+        qualityGrade: listing.qualityGrade,
+        harvestDate: harvestDate,
+        farmerName: listing.farmerName,
+      );
+
       await LogisticsMatchService.saveTransportRequest(
         farmerName: request.farmerName,
         location: request.location,

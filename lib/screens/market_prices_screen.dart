@@ -198,13 +198,38 @@ class _MarketPricesScreenState extends State<MarketPricesScreen>
                                       ),
                                     ],
                                   ),
-                                  child: Text(
-                                    'Error loading live mandi prices. ${snapshot.error}',
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      color: Color(0xFF6A1B9A),
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Live mandi data unavailable. Check internet or try again.',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color: Color(0xFF6A1B9A),
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      if (snapshot.error != null)
+                                        Text(
+                                          snapshot.error.toString(),
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.black54,
+                                          ),
+                                        ),
+                                      const SizedBox(height: 14),
+                                      ElevatedButton(
+                                        onPressed: _reloadPrices,
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: const Color(0xFF6A1B9A),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(14),
+                                          ),
+                                        ),
+                                        child: const Text('Retry'),
+                                      ),
+                                    ],
                                   ),
                                 );
                               }
@@ -224,21 +249,48 @@ class _MarketPricesScreenState extends State<MarketPricesScreen>
                                       ),
                                     ],
                                   ),
-                                  child: const Text(
-                                    'No live mandi prices found.',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: Color(0xFF6A1B9A),
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'No live mandi data found for this crop/state.',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color: Color(0xFF6A1B9A),
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      ElevatedButton(
+                                        onPressed: _reloadPrices,
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: const Color(0xFF6A1B9A),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(14),
+                                          ),
+                                        ),
+                                        child: const Text('Retry'),
+                                      ),
+                                    ],
                                   ),
                                 );
                               }
 
                               return Column(
-                                children: prices
-                                    .map((price) => _buildMarketCard(price))
-                                    .toList(),
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    margin: const EdgeInsets.only(bottom: 12),
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFEDE7F6),
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: const Text('Live API',
+                                        style: TextStyle(color: Color(0xFF6A1B9A), fontWeight: FontWeight.w700)),
+                                  ),
+                                  ...prices.map((price) => _buildMarketCard(price)).toList(),
+                                ],
                               );
                             },
                           ),

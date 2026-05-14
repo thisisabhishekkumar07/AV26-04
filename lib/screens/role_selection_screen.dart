@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../services/language_service.dart';
+import '../services/firebase_demo_initializer.dart';
 
 class RoleSelectionScreen extends StatefulWidget {
   const RoleSelectionScreen({super.key});
@@ -41,7 +42,13 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
     if (args is Map<String, dynamic>) {
       _stayLoggedIn = args['stayLoggedIn'] as bool? ?? false;
       _phone = args['phone'] as String? ?? '';
-      _name = args['name'] as String? ?? '';
+      _name = args['name'] as String? ?? (args['name'] ?? '');
+      // Handle Google Auth data
+      final isGoogleAuth = args['isGoogleAuth'] as bool? ?? false;
+      if (isGoogleAuth) {
+        _phone = args['email'] as String? ?? _phone;
+        _stayLoggedIn = true; // Auto-save Google auth
+      }
     }
   }
 
@@ -54,9 +61,11 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
   Future<void> _handleContinue() async {
     if (_selectedRole == null) return;
 
-    if (_stayLoggedIn) {
-      await AuthService.saveSession(role: _selectedRole!, phone: _phone, name: _name);
-    }
+    // Save session (works for both phone OTP and Google auth)
+    await AuthService.saveSession(role: _selectedRole!, phone: _phone, name: _name);
+
+    // Initialize demo Firebase data for testing
+    await FirebaseDemoInitializer.initializeDemoData();
 
     if (!mounted) return;
     switch (_selectedRole) {

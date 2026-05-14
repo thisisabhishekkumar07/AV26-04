@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../models/chat_agent_response.dart';
 import '../models/buyer_match.dart';
 import '../services/chat_agent_router_service.dart';
@@ -24,6 +26,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
   late AnimationController _pulseCtrl;
   bool _isListening = false;
   bool _isLoading = false;
+  String _micStatusMessage = '';
 
   static const _purple = Color(0xFF6C3FB5);
   static const _purpleLight = Color(0xFF9B6DE8);
@@ -101,19 +104,69 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
   }
 
   Future<void> _startListening() async {
-    final ok = await _speech.initialize();
-    if (ok) {
-      setState(() => _isListening = true);
-      _speech.listen(onResult: (r) {
-        setState(() => _controller.text = r.recognizedWords);
-        if (r.finalResult) { _speech.stop(); setState(() => _isListening = false); }
-      });
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Microphone unavailable')));
+    final microphoneStatus = await Permission.microphone.status;
+    if (!microphoneStatus.isGranted) {
+      final requestResult = await Permission.microphone.request();
+      if (!requestResult.isGranted) {
+        setState(() {
+          _micStatusMessage = requestResult.isPermanentlyDenied
+              ? 'Microphone permission denied permanently. Please allow microphone from app settings.'
+              : 'Microphone permission denied. Please allow microphone from app settings.';
+        });
+        return;
+      }
     }
+
+    setState(() {
+      _micStatusMessage = '';
+    });
+
+    final available = await _speech.initialize(
+      onStatus: (status) {
+        print('Speech status: $status');
+        setState(() => _isListening = status.toLowerCase().contains('listening'));
+      },
+      onError: (error) {
+        print('Speech error: ${error.errorMsg}');
+        setState(() {
+          _micStatusMessage = 'Speech recognition unavailable on this device. You can still type your question below.';
+          _isListening = false;
+        });
+      },
+    );
+
+    print('Speech available: $available');
+    print('Speech has permission: ${await Permission.microphone.isGranted}');
+
+    if (!available) {
+      setState(() {
+        _micStatusMessage = 'Speech recognition unavailable on this device. You can still type your question below.';
+      });
+      return;
+    }
+
+    final locale = await _speech.systemLocale();
+    print('Speech locale: ${locale?.localeId}');
+
+    await _speech.listen(
+      onResult: (result) {
+        setState(() => _controller.text = result.recognizedWords);
+        if (result.finalResult) {
+          _speech.stop();
+          setState(() => _isListening = false);
+        }
+      },
+      listenFor: const Duration(seconds: 30),
+      pauseFor: const Duration(seconds: 3),
+      partialResults: true,
+      localeId: locale?.localeId,
+    );
   }
 
-  void _stopListening() { _speech.stop(); setState(() => _isListening = false); }
+  Future<void> _stopListening() async {
+    await _speech.stop();
+    setState(() => _isListening = false);
+  }
 
   void _handleAction(String action, ChatAgentResponse res) {
     switch (action) {
@@ -235,7 +288,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
                 child: Row(children: [
                   Expanded(child: _ctxChip('🌾', 'Crop', ctx.selectedCrop ?? 'Select crop')),
                   _ctxDivider(),
-                  Expanded(child: _ctxChip('📍', 'Location', ctx.selectedLocation ?? 'Not set')),
+                  Expanded(child: _ctxChip('📍', 'Location', ctx.selectedLocation ?? 'Select location')),
                   _ctxDivider(),
                   Expanded(child: _ctxChip('🤖', 'Agent', _isLoading ? 'Routing...' : ctx.lastAgent.split(' ').first)),
                 ]),
@@ -279,7 +332,8 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
         Container(
           padding: EdgeInsets.fromLTRB(12, 8, 12, MediaQuery.of(context).padding.bottom + 8),
           decoration: BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: _purple.withOpacity(0.08), blurRadius: 16)]),
-          child: Row(children: [
+          child: Column(children: [
+          Row(children: [
             Expanded(child: TextField(
               controller: _controller,
               onSubmitted: _send,
@@ -300,6 +354,41 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
             _iconBtn(Icons.send_rounded, _isLoading ? Colors.grey : _purple,
                 _isLoading ? null : () => _send(_controller.text)),
           ]),
+          if (_micStatusMessage.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.yellow.shade100,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.orange.shade300),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(
+                  _micStatusMessage,
+                  style: const TextStyle(color: Colors.black87, fontSize: 13),
+                ),
+                const SizedBox(height: 8),
+                Row(children: [
+                  GestureDetector(
+                    onTap: () async {
+                      if (!await openAppSettings()) {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open app settings.')));
+                      }
+                    },
+                    child: Text(
+                      'Open Settings',
+                      style: TextStyle(color: _purple, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(child: Text('Mic unavailable? Type your question below.', style: TextStyle(fontSize: 12, color: Colors.black54))),
+                ]),
+              ]),
+            ),
+          ],
+        ]),
         ),
       ]),
     );

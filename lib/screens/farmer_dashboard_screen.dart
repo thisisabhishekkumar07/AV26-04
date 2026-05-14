@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'voice_assistant_screen.dart';
+import 'ai_sell_hub_screen.dart';
 import '../models/match_result.dart';
 import '../services/match_service.dart';
 import '../services/auth_service.dart';
@@ -142,6 +143,24 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen>
       gradient: [Color(0xFF6A1B9A), Color(0xFFAB47BC)],
       tag: 'Live',
       tagColor: Color(0xFF6A1B9A),
+    ),
+    _DashCard(
+      id: 'ai-sell-hub',
+      icon: Icons.handshake_rounded,
+      label: 'AI Sell Hub',
+      sublabel: 'Match with verified buyers and get approval',
+      gradient: [Color(0xFF1A5C36), Color(0xFF6A1B9A)],
+      tag: 'Firebase Powered',
+      tagColor: Color(0xFF6A1B9A),
+    ),
+    _DashCard(
+      id: 'my-requests',
+      icon: Icons.history_rounded,
+      label: 'My Sell Requests',
+      sublabel: 'Track approval status',
+      gradient: [Color(0xFF006064), Color(0xFF00838F)],
+      tag: 'Track',
+      tagColor: Color(0xFF006064),
     ),
     _DashCard(
       id: 'coop',
@@ -488,6 +507,15 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen>
             break;
           case 'market':
             Navigator.pushNamed(context, '/market-prices');
+            break;
+          case 'ai-sell-hub':
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AiSellHubScreen()),
+            );
+            break;
+          case 'my-requests':
+            Navigator.pushNamed(context, '/farmer-my-requests');
             break;
           case 'coop':
             Navigator.pushNamed(context, '/micro-coop');
