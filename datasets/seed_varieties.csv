@@ -1,0 +1,7 @@
+crop,variety_name,duration_days,historical_yield,water_requirement,disease_resistance,rain_tolerance,market_price,seed_cost,fertilizer_cost,expected_input_cost
+Tomato,Early 90,90,25,Medium,High,Low,50,500,2000,1500
+Tomato,Premium 120,120,35,High,Medium,High,55,700,2500,2000
+Paddy,IR-64,120,45,High,Medium,High,30,300,1500,1000
+Paddy,MTU-1010,140,50,Very High,High,Medium,32,400,1800,1200
+Maize,Hybrid 90,90,40,Medium,High,Low,25,200,1200,800
+Maize,Hybrid 120,120,55,High,Medium,High,28,300,1500,1000

@@ -1,7 +1,8 @@
-import 'dart:io';
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
+import '../services/image_rotation_service.dart';
 import '../services/language_service.dart';
 
 class FarmerOnboardingScreen extends StatefulWidget {
@@ -22,9 +23,8 @@ class _FarmerOnboardingScreenState extends State<FarmerOnboardingScreen>
   final _quantityCtrl = TextEditingController();
   DateTime? _harvestDate;
   String? _needType;
-  XFile? _pickedImage;
+  Uint8List? _pickedImageBytes;
   bool _loading = false;
-  final _picker = ImagePicker();
 
   String _t(String k) => LanguageService.t(k);
 
@@ -459,7 +459,7 @@ class _FarmerOnboardingScreenState extends State<FarmerOnboardingScreen>
   }
 
   Widget _buildPhotoUpload() {
-    final uploaded = _pickedImage != null;
+    final uploaded = _pickedImageBytes != null;
     return GestureDetector(
       onTap: _showPhotoSourceDialog,
       child: AnimatedContainer(
@@ -479,8 +479,10 @@ class _FarmerOnboardingScreenState extends State<FarmerOnboardingScreen>
             ? Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: Image.file(File(_pickedImage!.path), width: 60, height: 60, fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const Icon(Icons.check_circle_rounded, color: Color(0xFF1A5C36), size: 32)),
+                  child: _pickedImageBytes != null
+                      ? Image.memory(_pickedImageBytes!, width: 60, height: 60, fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const Icon(Icons.check_circle_rounded, color: Color(0xFF1A5C36), size: 32))
+                      : const Icon(Icons.check_circle_rounded, color: Color(0xFF1A5C36), size: 32),
                 ),
                 const SizedBox(width: 14),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -521,13 +523,13 @@ class _FarmerOnboardingScreenState extends State<FarmerOnboardingScreen>
             Expanded(child: _photoSourceBtn(
               icon: Icons.camera_alt_rounded,
               label: _t('camera'),
-              onTap: () { Navigator.pop(context); _pickImage(ImageSource.camera); },
+              onTap: () { Navigator.pop(context); _pickImage(); },
             )),
             const SizedBox(width: 12),
             Expanded(child: _photoSourceBtn(
               icon: Icons.photo_library_rounded,
               label: _t('gallery'),
-              onTap: () { Navigator.pop(context); _pickImage(ImageSource.gallery); },
+              onTap: () { Navigator.pop(context); _pickImage(); },
             )),
           ]),
           const SizedBox(height: 8),
@@ -555,10 +557,21 @@ class _FarmerOnboardingScreenState extends State<FarmerOnboardingScreen>
     );
   }
 
-  Future<void> _pickImage(ImageSource source) async {
+  Future<void> _pickImage(/* ImageSource source */) async {
     try {
-      final img = await _picker.pickImage(source: source, imageQuality: 80);
-      if (img != null && mounted) setState(() => _pickedImage = img);
+      final result = await FilePicker.pickFiles(
+        type: FileType.image,
+        withData: true,
+      );
+      if (result != null && result.files.isNotEmpty) {
+        final file = result.files.first;
+        if (file.bytes != null) {
+          final correctedBytes = await ImageRotationService.correctImageOrientation(file.bytes!);
+          if (mounted) {
+            setState(() => _pickedImageBytes = correctedBytes);
+          }
+        }
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(

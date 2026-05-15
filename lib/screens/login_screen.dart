@@ -1,4 +1,3 @@
-import 'dart:math';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,13 +12,9 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStateMixin {
   final _phoneCtrl = TextEditingController();
-  final _otpCtrl   = TextEditingController();
-  final _nameCtrl  = TextEditingController();
-
-  // Step 0=phone, 1=otp, 2=name
-  int _step = 0;
+  final _otpCtrl = TextEditingController();
+  final _nameCtrl = TextEditingController();
   bool _loading = false;
-  bool _stayLoggedIn = false;
   String _errorMsg = '';
 
   late final AnimationController _animCtrl;
@@ -39,41 +34,36 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
 
   @override
   void dispose() {
-    _animCtrl.dispose(); _phoneCtrl.dispose(); _otpCtrl.dispose(); _nameCtrl.dispose();
+    _animCtrl.dispose();
+    _phoneCtrl.dispose();
+    _otpCtrl.dispose();
+    _nameCtrl.dispose();
     super.dispose();
   }
 
-  void _sendOtp() async {
-    if (_phoneCtrl.text.length < 10) {
-      setState(() => _errorMsg = _t('invalid_phone')); return;
-    }
-    setState(() { _loading = true; _errorMsg = ''; });
-    await Future.delayed(const Duration(milliseconds: 1200));
-    setState(() { _loading = false; _step = 1; });
-  }
+  Future<void> _submitLogin() async {
+    final name = _nameCtrl.text.trim();
+    final phone = _phoneCtrl.text.trim();
 
-  void _verifyOtp() async {
-    if (!AuthService.verifyOtp(_otpCtrl.text.trim())) {
-      setState(() => _errorMsg = _t('invalid_otp')); return;
+    if (name.isEmpty) {
+      setState(() => _errorMsg = _t('required'));
+      return;
     }
-    setState(() { _loading = true; _errorMsg = ''; });
+
+    setState(() {
+      _loading = true;
+      _errorMsg = '';
+    });
+
     await Future.delayed(const Duration(milliseconds: 600));
-    setState(() { _loading = false; _step = 2; }); // move to name step
-  }
+    await AuthService.saveSession(
+      role: 'farmer',
+      phone: phone,
+      name: name,
+    );
 
-  void _submitName() async {
-    if (_nameCtrl.text.trim().isEmpty) {
-      setState(() => _errorMsg = _t('required')); return;
-    }
-    setState(() { _loading = true; _errorMsg = ''; });
-    await Future.delayed(const Duration(milliseconds: 500));
-    if (mounted) {
-      Navigator.of(context).pushReplacementNamed('/role-selection', arguments: {
-        'stayLoggedIn': _stayLoggedIn,
-        'phone': _phoneCtrl.text.trim(),
-        'name': _nameCtrl.text.trim(),
-      });
-    }
+    if (!mounted) return;
+    Navigator.of(context).pushReplacementNamed('/farmer-dashboard');
   }
 
   @override
@@ -150,14 +140,26 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                         Text(_t('welcome'),
                             style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Color(0xFF0E3320))),
                         const SizedBox(height: 6),
-                        Text(_stepSubtitle(),
-                            style: TextStyle(fontSize: 14, color: Colors.grey[600], fontWeight: FontWeight.w500)),
+                        Text(
+                          'Login as Farmer',
+                          style: TextStyle(fontSize: 14, color: Colors.grey[600], fontWeight: FontWeight.w500),
+                        ),
                         const SizedBox(height: 24),
-                        _buildStepContent(),
+                        _buildNameField(),
+                        const SizedBox(height: 18),
+                        _label('Phone (optional)'),
+                        const SizedBox(height: 8),
+                        _phoneField(),
                         if (_errorMsg.isNotEmpty) ...[
                           const SizedBox(height: 12),
                           _buildError(),
                         ],
+                        const SizedBox(height: 20),
+                        _primaryBtn(
+                          label: _loading ? _t('continue_btn') : _t('continue_btn'),
+                          onTap: _loading ? null : _submitLogin,
+                          loading: _loading,
+                        ),
                         const SizedBox(height: 16),
                         Center(child: Text(_t('terms'),
                             textAlign: TextAlign.center,
@@ -174,55 +176,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     );
   }
 
-  String _stepSubtitle() {
-    if (_step == 0) return _t('enter_mobile_sub');
-    if (_step == 1) return _t('enter_otp_sub');
-    return _t('whats_name');
-  }
-
-  Widget _buildStepContent() {
-    if (_step == 0) return _phoneStep();
-    if (_step == 1) return _otpStep();
-    return _nameStep();
-  }
-
-  Widget _phoneStep() {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _label(_t('mobile_number')),
-      const SizedBox(height: 8),
-      _phoneField(),
-      const SizedBox(height: 14),
-      _stayLoggedInToggle(),
-      const SizedBox(height: 20),
-      _primaryBtn(
-        label: _loading ? _t('sending_otp') : _t('send_otp'),
-        onTap: _loading ? null : _sendOtp,
-        loading: _loading,
-      ),
-    ]);
-  }
-
-  Widget _otpStep() {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _label(_t('otp_code')),
-      const SizedBox(height: 8),
-      _otpField(),
-      const SizedBox(height: 8),
-      Align(alignment: Alignment.centerRight,
-          child: TextButton(
-            onPressed: () => setState(() { _step = 0; _otpCtrl.clear(); _errorMsg = ''; }),
-            child: Text(_t('change_number'), style: const TextStyle(color: Color(0xFF1A5C36), fontWeight: FontWeight.w600)),
-          )),
-      const SizedBox(height: 8),
-      _primaryBtn(
-        label: _loading ? _t('verifying') : _t('verify_continue'),
-        onTap: _loading ? null : _verifyOtp,
-        loading: _loading,
-      ),
-    ]);
-  }
-
-  Widget _nameStep() {
+  Widget _buildNameField() {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _label(_t('your_name')),
       const SizedBox(height: 8),
@@ -246,12 +200,6 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           ),
         ),
-      ),
-      const SizedBox(height: 20),
-      _primaryBtn(
-        label: _loading ? _t('continue_btn') : _t('continue_btn'),
-        onTap: _loading ? null : _submitName,
-        loading: _loading,
       ),
     ]);
   }
@@ -330,44 +278,6 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     );
   }
 
-  Widget _stayLoggedInToggle() {
-    return GestureDetector(
-      onTap: () => setState(() => _stayLoggedIn = !_stayLoggedIn),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: _stayLoggedIn ? const Color(0xFFDCF0E4) : const Color(0xFFF3F7F4),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: _stayLoggedIn ? const Color(0xFF1A5C36) : const Color(0xFFD4E6DA),
-            width: _stayLoggedIn ? 1.5 : 1,
-          ),
-        ),
-        child: Row(children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            width: 22, height: 22,
-            decoration: BoxDecoration(
-              color: _stayLoggedIn ? const Color(0xFF1A5C36) : Colors.white,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: _stayLoggedIn ? const Color(0xFF1A5C36) : const Color(0xFFB8C9BF), width: 2,
-              ),
-            ),
-            child: _stayLoggedIn ? const Icon(Icons.check, color: Colors.white, size: 14) : null,
-          ),
-          const SizedBox(width: 12),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_t('stay_logged_in'),
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF0E3320))),
-            Text(_t('stay_sub'),
-                style: TextStyle(fontSize: 12, color: Colors.grey[500])),
-          ])),
-        ]),
-      ),
-    );
-  }
 
   Widget _label(String text) => Text(text,
       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF2A4C38), letterSpacing: 0.3));
@@ -400,31 +310,6 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
           ),
         )),
       ]),
-    );
-  }
-
-  Widget _otpField() {
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFF3F7F4), borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFD4E6DA), width: 1.5),
-      ),
-      child: TextField(
-        controller: _otpCtrl,
-        keyboardType: TextInputType.number,
-        maxLength: 6,
-        autofocus: true,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: 12, color: Color(0xFF0E3320)),
-        decoration: const InputDecoration(
-          border: InputBorder.none,
-          hintText: '— — — — — —',
-          hintStyle: TextStyle(color: Color(0xFFAABBB5), letterSpacing: 8, fontSize: 18),
-          counterText: '',
-          contentPadding: EdgeInsets.symmetric(vertical: 18),
-        ),
-      ),
     );
   }
 

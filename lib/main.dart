@@ -31,11 +31,22 @@ import 'screens/farmer_my_requests_screen.dart';
 import 'screens/ai_buy_hub_screen.dart';
 import 'screens/farmer_purchase_requests_screen.dart';
 import 'screens/buyer_purchase_requests_screen.dart';
+import 'screens/soil_health_upload_screen.dart';
+import 'screens/virtual_soil_card_screen.dart';
+import 'screens/smart_crop_calendar_screen.dart';
+import 'screens/seed_variety_advisor_entry_screen.dart';
+import 'screens/yield_prediction_screen.dart';
+import 'screens/prediction_result_screen.dart';
+import 'screens/supply_chain_matchmaking_screen.dart';
+import 'screens/auth_screen.dart';
+import 'screens/permission_gate.dart';
 import 'models/farmer_produce_request.dart';
 import 'models/agent_result.dart';
-import 'services/auth_service.dart';
+import 'models/soil_data_model.dart';
+import 'models/yield_prediction_model.dart';
 import 'services/language_service.dart';
 import 'services/firebase_demo_initializer.dart';
+import 'services/weather_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -62,14 +73,27 @@ class AgriConnectApp extends StatelessWidget {
         title: 'AgriConnect',
         theme: ThemeData(
           useMaterial3: true,
-          scaffoldBackgroundColor: const Color(0xFFEEF5F0),
           colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1D4C33)),
+          scaffoldBackgroundColor: const Color(0xFFEEF5F0),
+          appBarTheme: const AppBarTheme(backgroundColor: Colors.transparent, elevation: 0, iconTheme: IconThemeData(color: Colors.black87)),
+          cardTheme: CardThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24))),
           fontFamily: 'Roboto',
         ),
+        darkTheme: ThemeData(
+          useMaterial3: true,
+          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1D4C33), brightness: Brightness.dark),
+          scaffoldBackgroundColor: const Color(0xFF08110C),
+          appBarTheme: const AppBarTheme(backgroundColor: Colors.transparent, elevation: 0, iconTheme: IconThemeData(color: Colors.white70)),
+          cardTheme: CardThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24))),
+          fontFamily: 'Roboto',
+        ),
+        themeMode: ThemeMode.system,
         routes: {
-          '/': (context) => const _SessionRouter(),
+          '/': (context) => const _AuthRouter(),
           '/splash': (context) => const SplashScreen(),
           '/language': (context) => const LanguageSelectionScreen(),
+          '/auth': (context) => const AuthScreen(),
+          '/permission-gate': (context) => const PermissionGate(),
           '/google-auth': (context) => const GoogleAuthScreen(),
           '/login': (context) => const LoginScreen(),
           '/role-selection': (context) => const RoleSelectionScreen(),
@@ -117,6 +141,71 @@ class AgriConnectApp extends StatelessWidget {
           '/vendor-sell-requests': (context) => const VendorSellRequestsScreen(),
           '/farmer-my-requests': (context) => const FarmerMyRequestsScreen(),
           '/ai-buy-hub': (context) => const AiBuyHubScreen(),
+          '/soil-upload': (context) => const SoilHealthUploadScreen(),
+          '/virtual-soil-card': (context) => const VirtualSoilCardScreen(),
+          '/seed-variety-advisor': (context) => const SeedVarietyAdvisorEntryScreen(),
+          '/yield-prediction': (context) {
+            final args = ModalRoute.of(context)!.settings.arguments;
+            if (args is Map<String, dynamic>) {
+              final soilData = args['soilData'] as SoilData?;
+              if (soilData != null) {
+                return YieldPredictionScreen(
+                  soilData: soilData,
+                  latitude: args['latitude'] as double?,
+                  longitude: args['longitude'] as double?,
+                  city: args['city'] as String?,
+                );
+              }
+            } else if (args is SoilData) {
+              return YieldPredictionScreen(soilData: args);
+            }
+            return const SoilHealthUploadScreen();
+          },
+          '/prediction-result': (context) {
+            final args = ModalRoute.of(context)!.settings.arguments;
+            if (args is Map<String, dynamic>) {
+              final prediction = args['prediction'] as YieldPredictionResult?;
+              final soilData = args['soilData'] as SoilData?;
+              final weatherData = args['weatherData'] as WeatherData?;
+              if (prediction != null && soilData != null && weatherData != null) {
+                return PredictionResultScreen(
+                  prediction: prediction,
+                  soilData: soilData,
+                  weatherData: weatherData,
+                );
+              }
+            }
+            return const SoilHealthUploadScreen();
+          },
+          '/smart-crop-calendar': (context) {
+            final args = ModalRoute.of(context)!.settings.arguments;
+            if (args is SmartCropCalendarArguments) {
+              return SmartCropCalendarScreen(args: args);
+            }
+            if (args is Map<String, dynamic>) {
+              return SmartCropCalendarScreen(args: SmartCropCalendarArguments.fromMap(args));
+            }
+            return SmartCropCalendarScreen(args: SmartCropCalendarArguments.fallback());
+          },
+          '/supply-chain': (context) {
+            final args = ModalRoute.of(context)!.settings.arguments;
+            if (args is SupplyChainMatchmakingArguments) {
+              return SupplyChainMatchmakingScreen(args: args);
+            }
+            if (args is Map<String, dynamic>) {
+              return SupplyChainMatchmakingScreen(args: SupplyChainMatchmakingArguments.fromMap(args));
+            }
+            return SupplyChainMatchmakingScreen(
+              args: SupplyChainMatchmakingArguments.fromMap({
+                'cropName': 'Tomato',
+                'predictedYield': 4.2,
+                'harvestDate': DateTime.now().add(const Duration(days: 135)),
+                'location': 'Bengaluru Rural',
+                'estimatedValue': 245000.0,
+                'profitEstimate': 90000.0,
+              }),
+            );
+          },
           '/farmer-purchase-requests': (context) => const FarmerPurchaseRequestsScreen(),
           '/buyer-purchase-requests': (context) => const BuyerPurchaseRequestsScreen(),
         },
@@ -127,53 +216,37 @@ class AgriConnectApp extends StatelessWidget {
 }
 
 /// Checks saved session → routes to correct dashboard or login.
-class _SessionRouter extends StatefulWidget {
-  const _SessionRouter();
+class _AuthRouter extends StatefulWidget {
+  const _AuthRouter();
   @override
-  State<_SessionRouter> createState() => _SessionRouterState();
+  State<_AuthRouter> createState() => _AuthRouterState();
 }
 
-class _SessionRouterState extends State<_SessionRouter> {
+class _AuthRouterState extends State<_AuthRouter> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkSession());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkAuth());
   }
 
-  Future<void> _checkSession() async {
-    // Wait for the beautiful splash animation to finish (3.9s)
+  Future<void> _checkAuth() async {
+    // Wait for splash
     await Future.delayed(const Duration(milliseconds: 3900));
     
-    // Check Firebase Auth first (Google Sign-In)
-    final User? firebaseUser = FirebaseAuth.instance.currentUser;
-    if (firebaseUser != null) {
-      // User is logged in via Firebase
-      final role = await AuthService.getSavedRole();
-      if (!mounted) return;
-      if (role != null) {
-        Navigator.of(context).pushReplacementNamed(AuthService.dashboardRoute(role));
-      } else {
-        // Firebase user but no role saved yet - go to role selection
-        Navigator.of(context).pushReplacementNamed('/role-selection', arguments: {
-          'name': firebaseUser.displayName ?? 'User',
-          'email': firebaseUser.email,
-          'uid': firebaseUser.uid,
-          'isGoogleAuth': true,
-        });
-      }
+    final User? user = FirebaseAuth.instance.currentUser;
+    if (!mounted) return;
+    
+    if (user != null) {
+      // User is authenticated, check permissions
+      Navigator.of(context).pushReplacementNamed('/permission-gate');
     } else {
-      // Not logged in via Firebase, check SharedPreferences (Phone OTP)
-      final role = await AuthService.getSavedRole();
-      if (!mounted) return;
-      if (role != null) {
-        Navigator.of(context).pushReplacementNamed(AuthService.dashboardRoute(role));
-      } else {
-        // No existing session - show Google Auth or Phone OTP choice
-        Navigator.of(context).pushReplacementNamed('/google-auth');
-      }
+      // Not authenticated, show auth screen
+      Navigator.of(context).pushReplacementNamed('/auth');
     }
   }
 
   @override
-  Widget build(BuildContext context) => const SplashScreen();
+  Widget build(BuildContext context) {
+    return const SplashScreen();
+  }
 }

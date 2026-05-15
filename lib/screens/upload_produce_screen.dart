@@ -1,7 +1,9 @@
-import 'dart:io';
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+
+import '../services/image_rotation_service.dart';
 
 import '../models/farmer_produce_request.dart';
 import '../models/farmer_crop_listing.dart';
@@ -28,7 +30,7 @@ class _UploadProduceScreenState extends State<UploadProduceScreen>
   double _qty = 100.0; // kg
   int _price = 20; // ₹/kg
   DateTime? _harvestDate;
-  final List<XFile> _images = [];
+  final List<Uint8List> _images = [];
   bool _isLoading = false;
 
   static const _crops = [
@@ -115,11 +117,22 @@ class _UploadProduceScreenState extends State<UploadProduceScreen>
   }
 
   // ── Photo ──
-  Future<void> _pickPhoto(ImageSource src) async {
+  Future<void> _pickPhoto(/* ImageSource src */) async {
     if (_images.length >= 5) return;
     try {
-      final f = await ImagePicker().pickImage(source: src, imageQuality: 75);
-      if (f != null) setState(() => _images.add(f));
+      final result = await FilePicker.pickFiles(
+        type: FileType.image,
+        withData: true,
+      );
+      if (result != null && result.files.isNotEmpty) {
+        final file = result.files.first;
+        if (file.bytes != null) {
+          final correctedBytes = await ImageRotationService.correctImageOrientation(file.bytes!);
+          if (mounted) {
+            setState(() => _images.add(correctedBytes));
+          }
+        }
+      }
     } catch (_) {}
   }
 
@@ -154,7 +167,7 @@ class _UploadProduceScreenState extends State<UploadProduceScreen>
       quantity: listing.quantityKg.toInt(),
       location: listing.location,
       harvestDate: harvestDate,
-      imagePath: _images.isNotEmpty ? _images.first.path : null,
+      imagePath: null,
     );
 
     setState(() => _isLoading = true);
@@ -624,11 +637,11 @@ class _UploadProduceScreenState extends State<UploadProduceScreen>
         Row(children: [
           Expanded(
               child: _photoSrcCard(Icons.camera_alt_rounded, 'Camera',
-                  () => _pickPhoto(ImageSource.camera))),
+                  () => _pickPhoto())),
           const SizedBox(width: 12),
           Expanded(
               child: _photoSrcCard(Icons.photo_library_rounded, 'Gallery',
-                  () => _pickPhoto(ImageSource.gallery))),
+                  () => _pickPhoto())),
         ]),
         if (_images.isNotEmpty) ...[
           const SizedBox(height: 16),
@@ -641,7 +654,7 @@ class _UploadProduceScreenState extends State<UploadProduceScreen>
               itemBuilder: (_, i) => Stack(clipBehavior: Clip.none, children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(14),
-                  child: Image.file(File(_images[i].path),
+                  child: Image.memory(_images[i],
                       width: 100, height: 100, fit: BoxFit.cover),
                 ),
                 Positioned(

@@ -1,0 +1,30 @@
+{
+  "Nashik": {
+    "phosphorus": 22.5,
+    "potassium": 180.0
+  },
+  "Varanasi": {
+    "phosphorus": 18.8,
+    "potassium": 165.0
+  },
+  "Bengaluru Rural": {
+    "phosphorus": 26.2,
+    "potassium": 195.0
+  },
+  "Mysuru": {
+    "phosphorus": 24.8,
+    "potassium": 188.0
+  },
+  "Pune": {
+    "phosphorus": 20.1,
+    "potassium": 172.0
+  },
+  "Nagpur": {
+    "phosphorus": 16.5,
+    "potassium": 158.0
+  },
+  "default": {
+    "phosphorus": 22.5,
+    "potassium": 180.0
+  }
+}

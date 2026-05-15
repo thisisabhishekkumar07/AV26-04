@@ -1,0 +1,44 @@
+{
+  "Nashik": {
+    "nitrogen": 0.65,
+    "phh2o": 6.8,
+    "soc": 0.75,
+    "cec": 18.2
+  },
+  "Varanasi": {
+    "nitrogen": 0.58,
+    "phh2o": 7.2,
+    "soc": 0.62,
+    "cec": 16.8
+  },
+  "Bengaluru Rural": {
+    "nitrogen": 0.72,
+    "phh2o": 6.5,
+    "soc": 0.85,
+    "cec": 19.5
+  },
+  "Mysuru": {
+    "nitrogen": 0.68,
+    "phh2o": 6.3,
+    "soc": 0.78,
+    "cec": 18.9
+  },
+  "Pune": {
+    "nitrogen": 0.62,
+    "phh2o": 6.9,
+    "soc": 0.69,
+    "cec": 17.5
+  },
+  "Nagpur": {
+    "nitrogen": 0.55,
+    "phh2o": 7.1,
+    "soc": 0.58,
+    "cec": 15.8
+  },
+  "default": {
+    "nitrogen": 0.65,
+    "phh2o": 6.8,
+    "soc": 0.75,
+    "cec": 18.2
+  }
+}
